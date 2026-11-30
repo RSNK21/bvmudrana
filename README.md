@@ -15,6 +15,13 @@ Get the latest version from **[Releases](https://github.com/RSNK21/bvmudrana/rel
 
 The installer and the update aren't signed yet, so Windows may show "Windows protected your PC". Click **More info → Run anyway**.
 
+## New in 0.10.1
+
+- **Unicode to Nudi** (bvkannada.js) follows the order Karnataka typists stored: repha over ಯ, length mark before the repha, ø for ೃ under an ottu, ಪೊ/ಫೊ with Ç, spacer ö before a second ottu and after ಪು/ವು, multi-letter table entries only at syllable boundaries, no Unicode left in the output. Checked in Nudi 01 e, against the KLE conformance lines (1,519 of 1,522 words as typed) and against the KLE reference reader (20,771 of 20,776 words).
+- **Keep PageMaker text blocks** (layout.js keepBlocks, pmfit.js): text never spills from one PageMaker block into the next; overfull blocks are tightened down to 85% width, or marked.
+- **Separate selections** across stories (multisel.js).
+- **BV Studio** interface mode, the default for new installs.
+
 ## New in 0.10.0
 
 - **PageMaker 7 keyboard**: every key on the PageMaker 7 card (renderer/js/pmkeys.js): tool keys Shift(+Alt)+F1..F7, special characters, keyboard kerning, sentence and story navigation, Tab to hide palettes, power paste, Shift + menu variants, Ctrl+click in the palettes. Find/Change caret codes (^t, ^p, ^> ...).

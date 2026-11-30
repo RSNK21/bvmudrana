@@ -441,7 +441,7 @@
     if (!isFirst) s += plus(cx, y - lh / 2, px);
     // bottom loop
     s += `<path d="M${cx - lw / 2} ${y + h} v${lh} h${lw} v${-lh}" fill="#fff" stroke="#000" stroke-width="${px}"/>`;
-    if (isLast && lay.overflow) s += `<path d="M${cx - 5 * px} ${y + h + 2 * px} h${10 * px} l${-5 * px} ${6 * px}z" fill="#e01b1b"/>`;
+    if ((isLast && lay.overflow) || (lay.localOver && lay.localOver[it.id])) s += `<path d="M${cx - 5 * px} ${y + h + 2 * px} h${10 * px} l${-5 * px} ${6 * px}z" fill="#e01b1b"/>`;
     else if (!isLast) s += plus(cx, y + h + lh / 2, px);
     return s + '</g>';
   };

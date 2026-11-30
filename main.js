@@ -156,6 +156,8 @@ function buildMenu() {
     ] },
     sep,
     chk('Auto&flow', undefined, 'toggleAutoflow', 'autoflow'),
+    chk('Keep PageMaker Text &Blocks', undefined, 'toggleKeepBlocks', 'keepBlocks'),
+    c('Tighten Text to Fit Its &Blocks', undefined, 'fitBlocks'),
   ] };
   const story = { label: '&Story', submenu: [
     c('&New Story', undefined, 'newStory'),
@@ -401,7 +403,7 @@ function buildMenu() {
       c('Appearance &Settings…', undefined, 'appearance'),
     ] },
     { label: 'Interface &Mode', submenu: [
-      chk('&PageMaker', undefined, 'mode:pagemaker', 'mode_pagemaker'), chk('&Advanced', undefined, 'mode:advanced', 'mode_advanced'),
+      chk('&BV Studio (suggested)', undefined, 'mode:bv', 'mode_bv'), chk('&PageMaker', undefined, 'mode:pagemaker', 'mode_pagemaker'), chk('&Advanced', undefined, 'mode:advanced', 'mode_advanced'),
       chk('&Word Style (Ribbon)', undefined, 'mode:word', 'mode_word'), chk('&Basic', undefined, 'mode:basic', 'mode_basic'), sep,
       c('Appearance &Settings…', undefined, 'appearance'),
     ] },

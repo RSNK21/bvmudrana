@@ -185,9 +185,10 @@
         <p class="note">BV Mudrana has looked at every font in this publication and suggests a font and size for each. ${nudiRows ? 'For Nudi / Baraha Kannada the size is worked out by measuring your own text in both fonts, so lines break where they did in PageMaker.' : ''} ${prajaRows ? 'Text in Praja fonts can become Unicode in <b>Praja Unicode</b> (the same Praja letters, so nothing moves) or in another Unicode font such as a Nudi Unicode font.' : ''} You can change anything before opening.</p>
         <div class="so-table"><table><thead><tr><th>Font in the publication</th><th>What to do</th><th>Use this font</th><th>Size</th><th>Preview</th></tr></thead><tbody>${recs.map(row).join('')}</tbody></table></div>
         <div class="row" style="grid-template-columns:auto 1fr"><label for="so-by">Size the Unicode Kannada to</label><select id="so-by"><option value="width">keep PageMaker’s line breaks (recommended)</option><option value="height">look the same size as the Nudi letters</option></select></div>
-        <label class="check"><input type="checkbox" id="so-fit" ${p.autoFit ? 'checked' : ''}> If converted text runs longer than its text blocks, tighten it slightly (horizontal scale down to 95%) so it fits</label>
+        <label class="check"><input type="checkbox" id="so-keep" ${p.keepBlocks !== false ? 'checked' : ''}> Keep each text block's text in that block, as in PageMaker, so every page matches the original (recommended)</label>
+        <label class="check"><input type="checkbox" id="so-fit" ${p.autoFit ? 'checked' : ''}> If text runs longer than its block (a wider font), tighten that block's text a little (horizontal scale, down to 85%) so it fits</label>
         <label class="check"><input type="checkbox" id="so-wrap" ${p.wrapPictures !== false ? 'checked' : ''}> Make text wrap round pictures that sit on text, as PageMaker's text wrap does (pictures behind a whole text block stay behind it)</label>
-        <label class="check"><input type="checkbox" id="so-reflow" ${p.reflow ? 'checked' : ''}> Reflow text that still runs over (overset) onto new pages after the story's last page</label>
+        <label class="check"><input type="checkbox" id="so-reflow" ${p.reflowPages ? 'checked' : ''}> Add new pages after a story's last page for text that still runs over (the publication will then have more pages than the original)</label>
         <p class="note">The original file is not changed. Save as .bvm to keep this version, or back to PageMaker with File > Save As.</p>`,
       onOpen: (el) => {
         const upd = (i) => {
@@ -256,11 +257,12 @@
     });
     const autoFit = UI.checked(r.el, 'so-fit');
     const reflow = UI.checked(r.el, 'so-reflow');
+    const keepBlocks = UI.checked(r.el, 'so-keep');
     const wrapPictures = UI.checked(r.el, 'so-wrap');
     const anyConvert = Object.values(plan).some((x) => x.mode === 'convert' || x.mode === 'praja');
     const firstKn = Object.entries(plan).find(([f, x]) => x.mode === 'convert' && !BV.Legacy.isPrajaFont(f) && !BV.Legacy.isDev(BV.Legacy.encodingForFont(f)));
     const firstKnPlan = firstKn ? firstKn[1] : null;
-    App.store.set('prefs', Object.assign(prefs(), { autoFit, reflow, wrapPictures, keepAscii: !anyConvert && nudiRows > 0, kannadaFont: firstKnPlan ? firstKnPlan.font : p.kannadaFont }));
+    App.store.set('prefs', Object.assign(prefs(), { autoFit, reflowPages: reflow, keepBlocks, wrapPictures, keepAscii: !anyConvert && nudiRows > 0, kannadaFont: firstKnPlan ? firstKnPlan.font : p.kannadaFont }));
     UI.status('Opening…', 0);
     await new Promise((res) => setTimeout(res, 30));
     let built;
@@ -278,28 +280,16 @@
     App.setDirty(true);
     App.refreshColors(); App.refreshLayers();
     await App.ensureFonts(App.docFonts()).catch(() => {});
-    // fit stories whose converted text now runs longer than its text blocks
+    // keep PageMaker's text blocks: text never spills from one block into the next
+    d.setup.keepBlocks = keepBlocks;
+    App.markAll();
     let fitted = 0, still = 0;
-    if (autoFit && anyConvert) {
-      UI.status('Checking that every story still fits…', 0);
+    if (autoFit) {
+      UI.status('Checking that every text block still holds its own text…', 0);
       await new Promise((res) => setTimeout(res, 20));
-      for (const st of Object.values(d.stories)) {
-        if (!App.layoutFor(st).overflow) continue;
-        const conv = [];
-        for (const pa of st.paras) for (const run of pa.runs) if (run.legacy && /^[a-z]+:/.test(run.legacy)) conv.push(run);
-        if (!conv.length) { still++; continue; }
-        let ok = false;
-        for (const w of [99, 98, 97, 96, 95]) {
-          for (const run of conv) run.width = w;
-          st.paras.forEach((pa) => (pa.runs = pa.runs.slice()));
-          App.markStory(st.id);
-          if (!App.layoutFor(st).overflow) { ok = true; break; }
-        }
-        if (ok) fitted++;
-        else { for (const run of conv) delete run.width; st.paras.forEach((pa) => (pa.runs = pa.runs.slice())); App.markStory(st.id); still++; }
-      }
-      App.markAll();
-    } else for (const st of Object.values(d.stories)) if (App.layoutFor(st).overflow) still++;
+      const r0 = App.fitStories ? App.fitStories(Object.values(d.stories)) : { fitted: 0, still: 0 };
+      fitted = r0.fitted; still = r0.still;
+    } else for (const st of Object.values(d.stories)) { const L = App.layoutFor(st); if (L.overflow || L.hasLocalOver) still++; }
     let reflowed = null;
     if (reflow && still && App.reflowAll) { reflowed = App.reflowAll('after', true); still = reflowed.left; }
     App.render();

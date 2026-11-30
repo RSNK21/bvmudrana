@@ -35,7 +35,7 @@ const series = [
   ["ಚ","Zï","ZÀ","ZÁ","a","aÃ","ZÀÄ","ZÀÆ","ZÀÈ","ZÉ","ZÉÃ","ZÉÊ","ZÉÆ","ZÉÆÃ","ZË"],
   ["ಛ","bï","bÀ","bÁ","c","cÃ","bÀÄ","bÀÆ","bÀÈ","bÉ","bÉÃ","bÉÊ","bÉÆ","bÉÆÃ","bË"],
   ["ಜ","dï","d","eÁ","f","fÃ","dÄ","dÆ","dÈ","eÉ","eÉÃ","eÉÊ","eÉÆ","eÉÆÃ","eË"],
-  ["ಝ","gÀhÄï","gÀhÄ","gÀhiÁ","jhÄ","jhÄÃ","gÀhÄÄ","gÀhÄÆ","gÀhÄÈ","gÉhÄ","gÉhÄÃ","gÉhÄÊ","gÉhÆ","gÉhÆÃ","gÀhiË"],
+  ["ಝ","gÀhÄï","gÀhÄ","gÀhiÁ","jhÄ","jhÄÃ","gÀhÄÄ","gÀhÄÆ","gÀhÄÈ","gÉhÄ","gÉhÄÃ","gÉhÄÊ","gÉhÄÆ","gÉhÄÆÃ","gÀhiË"],
   ["ಞ","kï","k","kÁ","kÂ","kÂÃ","kÄ","kÆ","kÈ","kÉ","kÉÃ","kÉÊ","kÉÆ","kÉÆÃ","kË"],
   ["ಟ","mï","l","mÁ","n","nÃ","lÄ","lÆ","lÈ","mÉ","mÉÃ","mÉÊ","mÉÆ","mÉÆÃ","mË"],
   ["ಠ","oï","oÀ","oÁ","p","pÃ","oÀÄ","oÀÆ","oÀÈ","oÉ","oÉÃ","oÉÊ","oÉÆ","oÉÆÃ","oË"],
@@ -47,14 +47,14 @@ const series = [
   ["ದ","zï","zÀ","zÁ","¢","¢Ã","zÀÄ","zÀÆ","zÀÈ","zÉ","zÉÃ","zÉÊ","zÉÆ","zÉÆÃ","zË"],
   ["ಧ","zsï","zsÀ","zsÁ","¢ü","¢üÃ","zsÀÄ","zsÀÆ","zsÀÈ","zsÉ","zsÉÃ","zsÉÊ","zsÉÆ","zsÉÆÃ","zsË"],
   ["ನ","£ï","£À","£Á","¤","¤Ã","£ÀÄ","£ÀÆ","£ÀÈ","£É","£ÉÃ","£ÉÊ","£ÉÆ","£ÉÆÃ","£Ë"],
-  ["ಪ","¥ï","¥À","¥Á","¦","¦Ã","¥ÀÄ","¥ÀÆ","¥ÀÈ","¥É","¥ÉÃ","¥ÉÊ","¥ÉÆ","¥ÉÆÃ","¥Ë"],
-  ["ಫ","¥sï","¥sÀ","¥sÁ","¦ü","¦üÃ","¥sÀÄ","¥sÀÆ","¥sÀÈ","¥sÉ","¥sÉÃ","¥sÉÊ","¥sÉÆ","¥sÉÆÃ","¥sË"],
+  ["ಪ","¥ï","¥À","¥Á","¦","¦Ã","¥ÀÅ","¥ÀÇ","¥ÀÈ","¥É","¥ÉÃ","¥ÉÊ","¥ÉÇ","¥ÉÇÃ","¥Ë"],
+  ["ಫ","¥sï","¥sÀ","¥sÁ","¦ü","¦üÃ","¥sÀÅ","¥sÀÇ","¥sÀÈ","¥sÉ","¥sÉÃ","¥sÉÊ","¥sÉÇ","¥sÉÇÃ","¥sË"],
   ["ಬ","§ï","§","¨Á","©","©Ã","§Ä","§Æ","§È","¨É","¨ÉÃ","¨ÉÊ","¨ÉÆ","¨ÉÆÃ","¨Ë"],
   ["ಭ","¨sï","¨sÀ","¨sÁ","©ü","©üÃ","¨sÀÄ","¨sÀÆ","¨sÀÈ","¨sÉ","¨sÉÃ","¨sÉÊ","¨sÉÆ","¨sÉÆÃ","¨sË"],
-  ["ಮ","ªÀÄï","ªÀÄ","ªÀiÁ","«Ä","«ÄÃ","ªÀÄÄ","ªÀÄÆ","ªÀÄÈ","ªÉÄ","ªÉÄÃ","ªÉÄÊ","ªÉÆ","ªÉÆÃ","ªÀiË"],
-  ["ಯ","AiÀÄï","AiÀÄ","AiÀiÁ","¬Ä","¬ÄÃ","AiÀÄÄ","AiÀÄÆ","AiÀÄÈ","AiÉÀÄ","AiÉÄÃ","AiÉÀÄÊ","AiÉÆ","AiÉÆÃ","AiÀiË"],
+  ["ಮ","ªÀiï","ªÀÄ","ªÀiÁ","«Ä","«ÄÃ","ªÀÄÄ","ªÀÄÆ","ªÀÄÈ","ªÉÄ","ªÉÄÃ","ªÉÄÊ","ªÉÆ","ªÉÆÃ","ªÀiË"],
+  ["ಯ","AiÀÄï","AiÀÄ","AiÀiÁ","¬Ä","¬ÄÃ","AiÀÄÄ","AiÀÄÆ","AiÀÄÈ","AiÉÄ","AiÉÄÃ","AiÉÄÊ","AiÉÆ","AiÉÆÃ","AiÀiË"],
   ["ರ","gï","gÀ","gÁ","j","jÃ","gÀÄ","gÀÆ","gÀÈ","gÉ","gÉÃ","gÉÊ","gÉÆ","gÉÆÃ","gË"],
-  ["ಲ","®ï","®","¯Á","°","°Ã","®Ä","®Æ","®È","¯É","¯ÉÃ","¯ÉÊ","¯ÉÆ","¯ÉÆÃ","¯Ë"],
+  ["ಲ","¯ï","®","¯Á","°","°Ã","®Ä","®Æ","®È","¯É","¯ÉÃ","¯ÉÊ","¯ÉÆ","¯ÉÆÃ","¯Ë"],
   ["ವ","ªï","ªÀ","ªÁ","«","«Ã","ªÀÅ","ªÀÇ","ªÀÈ","ªÉ","ªÉÃ","ªÉÊ","ªÉÇ","ªÉÇÃ","ªË"],
   ["ಶ","±ï","±À","±Á","²","²Ã","±ÀÄ","±ÀÆ","±ÀÈ","±É","±ÉÃ","±ÉÊ","±ÉÆ","±ÉÆÃ","±Ë"],
   ["ಷ","µï","µÀ","µÁ","¶","¶Ã","µÀÄ","µÀÆ","µÀÈ","µÉ","µÉÃ","µÉÊ","µÉÆ","µÉÆÃ","µË"],
@@ -79,29 +79,29 @@ const subjoined = {
 };
 Object.entries(subjoined).forEach(([a, u]) => add(a, "್" + u));
 
-// NUDI01 uses a dedicated final-ra form for the three-consonant ಸ್ತ್ರ family.
-// The final ç positions the ottakshara correctly; no visible prefix is required.
-const canonicalLegacyClusters = new Map();
-// NUDI01 requires this exact keypress order for ತ್ಯೇ. The leading marker is
-// part of its visual cluster form, not a separate Kannada ರ.
-canonicalLegacyClusters.set("ತ್ಯೇ", "ævÉåÃ");
-add("ævÉåÃ", "ತ್ಯೇ");
-// Avoid ambiguous NUDI byte sequences in repha + ವ vowel forms.
+// Unicode-to-Nudi forms that the general rules below do not produce, taken from real Nudi
+// publications (PageMaker books typed with the Nudi keyboard). Everything else is built by rule.
+const canonicalLegacyClusters = new Map([
+  ["ಜ್ಯಿ", "dïÂå"], ["ಜ್ಯೀ", "dïÂåÃ"], ["ಜ್ಞಾ", "eÕÁ"],
+]);
+// Old spellings still accepted when reading Nudi text.
 [
   ["", "gÀé"], ["ಾ", "gÀéÁ"], ["ಿ", "gÀéÂ"], ["ೀ", "gÀéÂÃ"],
   ["ು", "gÀéÄ"], ["ೂ", "gÀéÆ"], ["ೃ", "gÀéø"], ["ೆ", "gÀéÉ"],
   ["ೇ", "gÀéÉÃ"], ["ೈ", "gÀéÉÊ"], ["ೊ", "gÀéÉÆ"], ["ೋ", "gÀéÉÆÃ"], ["ೌ", "gÀéË"],
-].forEach(([sign, legacy]) => {
-  canonicalLegacyClusters.set("ರ್ವ" + sign, legacy);
-  add(legacy, "ರ್ವ" + sign);
-});
+].forEach(([sign, legacy]) => add(legacy, "ರ್ವ" + sign));
+add("dïÂå", "ಜ್ಯಿ");
+add("ªÀÄï", "ಮ್");
+add("¥ÉÆ", "ಪೊ"); add("¥ÉÆÃ", "ಪೋ"); add("¥sÉÆ", "ಫೊ"); add("¥sÉÆÃ", "ಫೋ");
+add("ö", ""); add("÷", ""); add("ø", "ೃ");
+add("gÉhÆ", "ಝೊ");
+add("gÉhÆÃ", "ಝೋ");
+add("dïÂåÃ", "ಜ್ಯೀ");
 const saFormsForStra = series.find((row) => row[0] === "ಸ").slice(1);
 vowelSigns.forEach((sign, index) => {
-  const unicode = "ಸ್ತ್ರ" + sign;
   const legacy = saFormsForStra[index] + "Ûç";
-  canonicalLegacyClusters.set(unicode, legacy);
-  add(legacy, unicode);
-  add("s" + legacy, unicode); // Accept the short-lived prefixed form without emitting it.
+  add(legacy, "ಸ್ತ್ರ" + sign);
+  add("s" + legacy, "ಸ್ತ್ರ" + sign);
 });
 
 [
@@ -271,10 +271,9 @@ function convertUnicode(input) {
   "೦೧೨೩೪೫೬೭೮೯".split("").forEach((digit, index) => reverseMap.set(digit, String(index)));
   // Accept alternate legacy Ya spellings, but always emit the canonical
   // Ai... series in Unicode-to-ASCII output.
-  const yaSeries = series.find((row) => row[0] === "ಯ");
-  if (yaSeries) {
-    yaSeries.slice(1).forEach((form, index) => reverseMap.set("ಯ" + vowelSigns[index], form));
-  }
+  for (const row of series) row.slice(1).forEach((form, index) => reverseMap.set(row[0] + vowelSigns[index], form));
+  // the parsing table also holds whole-word repairs; writing must never use those
+  for (const [u, legacy] of [...reverseMap]) if (/[\u0C80-\u0CFF]{4,}/u.test(u) && !canonicalLegacyClusters.has(u)) reverseMap.delete(u);
   const reverseKeys = [...reverseMap.keys()].sort((a, b) => b.length - a.length);
   const revIndex = new Map();
   for (const k of reverseKeys) { const c = k[0]; if (!revIndex.has(c)) revIndex.set(c, []); revIndex.get(c).push(k); }
@@ -287,7 +286,7 @@ function convertUnicode(input) {
     ["ೃ", 7], ["ೆ", 8], ["ೇ", 9], ["ೈ", 10], ["ೊ", 11], ["ೋ", 12], ["ೌ", 13],
   ]);
   const consonant = /^[ಕ-ಹಳ]$/u;
-  const prepared = protectEnglishWords(protectLiteralFractions(input.replace(/\u0CCD\u0CBC/gu, "\u0CCD").normalize("NFC").replace(invisibleFormatting, "").replace(/([ಕ-ಹಳ])[\u200C\u200D]+(?=[ಾಿೀುೂೃೆೇೈೊೋೌ])/gu, "$1").replace(/ಅಾ/gu, "ಆ").replace(/ಅಿ/gu, "ಇ").replace(/ಅೀ/gu, "ಈ").replace(/ಅು/gu, "ಉ").replace(/ಅೂ/gu, "ಊ").replace(/ಅೃ/gu, "ಋ").replace(/ಅೆ/gu, "ಎ").replace(/ಅೇ/gu, "ಏ").replace(/ಅೈ/gu, "ಐ").replace(/ಅೊ/gu, "ಒ").replace(/ಅೋ/gu, "ಓ").replace(/ಅೌ/gu, "ಔ").normalize("NFC").replace(/\u093D/gu, "\u0CBD")));
+  const prepared = protectEnglishWords(protectLiteralFractions(input.replace(/\u0CCD\u0CBC/gu, "\u0CCD").replace(/\u0CBC/gu, "").replace(/\u0CCD\u200D(?=[\u0C95-\u0CB9\u0CDE])/gu, "\u0CCD").replace(/\u200D\u0CCD/gu, "\u0CCD").normalize("NFC").replace(invisibleFormatting, "").replace(/([ಕ-ಹಳ])[\u200C\u200D]+(?=[ಾಿೀುೂೃೆೇೈೊೋೌ])/gu, "$1").replace(/ಅಾ/gu, "ಆ").replace(/ಅಿ/gu, "ಇ").replace(/ಅೀ/gu, "ಈ").replace(/ಅು/gu, "ಉ").replace(/ಅೂ/gu, "ಊ").replace(/ಅೃ/gu, "ಋ").replace(/ಅೆ/gu, "ಎ").replace(/ಅೇ/gu, "ಏ").replace(/ಅೈ/gu, "ಐ").replace(/ಅೊ/gu, "ಒ").replace(/ಅೋ/gu, "ಓ").replace(/ಅೌ/gu, "ಔ").normalize("NFC").replace(/\u093D/gu, "\u0CBD")));
   let text = "";
   const unknown = [];
 
@@ -312,7 +311,9 @@ function convertUnicode(input) {
         if (consonant.test(prepared[cursor + 1] || "")) {
           letters.push(prepared[cursor + 1]);
           cursor += 2;
-          while (prepared[cursor] === "\u200C" || prepared[cursor] === "\u200D") cursor += 1;
+          while (prepared[cursor] === "\u200D") cursor += 1;
+          // ZWNJ after a halant keeps the halant visible (ಷಟ್\u200Cಶ್ರುತಿ): the cluster ends here
+          if (prepared[cursor] === "\u0CCD" && prepared[cursor + 1] === "\u200C") { finalVirama = true; cursor += 2; break; }
         } else {
           finalVirama = true;
           cursor += 1;
@@ -320,40 +321,50 @@ function convertUnicode(input) {
         }
       }
       const sign = vowelIndex.has(prepared[cursor]) ? prepared[cursor++] : "";
-      const isRepha = letters[0] === "ರ" ? (letters.length > 1 ? !finalVirama : false) : false;
+      let isRepha = letters[0] === "ರ" ? (letters.length > 1 ? !finalVirama : false) : false;
+      // ರ್ಯ is a repha over ಯ (ಕಾರ್ಯ = PÁAiÀÄð), as typists write it
       const baseLetter = isRepha ? letters[1] : letters[0];
       const tailLetters = isRepha ? letters.slice(2) : letters.slice(1);
       const forms = formIndex.get(baseLetter);
-      const tails = tailLetters.map((letter) => subjoinedReverse.get(letter));
+      // a ra-ottu that follows another ottu uses the low final form ç (ಸ್ತ್ರ, ಷ್ಟ್ರ), as Nudi does
+      const tails = tailLetters.map((letter, k) => (letter === "ರ" && k > 0 ? "ç" : subjoinedReverse.get(letter)));
       if (forms ? tails.every(Boolean) : false) {
-        const baseIndex = finalVirama
-          ? (letters.length > 1 ? 1 : 0)
-          : vowelIndex.get(sign);
-        // NUDI01 subjoined glyphs have zero advance. The blank ö byte advances
-        // successive ottaksharas so double and triple clusters do not overprint.
-        const spacedTails = tails.join("ö");
-        // Post-base vowel bytes must follow the complete ottakshara stack. Placing
-        // them inside the base form causes forms such as ಶ್ರೀ and ತ್ಯೇ to jumble.
-        const clusterForms = {
-          "": forms[1] + spacedTails,
-          "ಾ": forms[1] + spacedTails + "Á",
-          "ಿ": forms[3] + spacedTails,
-          "ೀ": forms[3] + spacedTails + "Ã",
-          "ು": forms[1] + spacedTails + "Ä",
-          "ೂ": forms[1] + spacedTails + "Æ",
-          "ೃ": forms[1] + spacedTails + "ø",
-          "ೆ": forms[8] + spacedTails,
-          "ೇ": forms[8] + spacedTails + "Ã",
-          "ೈ": forms[8] + spacedTails + "Ê",
-          "ೊ": forms[8] + spacedTails + "Æ",
-          "ೋ": forms[8] + spacedTails + "ÆÃ",
-          "ೌ": forms[1] + spacedTails + "Ë",
+        // The order Nudi itself writes (checked against Nudi-typed PageMaker books):
+        //   base shape with its vowel parts (À Á Ä Æ É ÉÆ Ë and the i-forms)
+        //   + every ottu, one after another
+        //   + the right-hand pieces È (ೃ) and Ê (ೈ)
+        //   + the repha ð
+        //   + the length mark Ã (ೀ ೇ ೋ) last.
+        // a second ottu would sit on top of the first: the spacer ö moves it along (ಲಕ್ಷ್ಮೀ = ®QëöäÃ); the low ra ç needs none
+        const T = tails.map((t, k) => (k > 0 && t !== "ç" ? "ö" + t : t)).join("");
+        const R = isRepha ? "ð" : "";
+        const build = {
+          "": [forms[1], ""],
+          "ಾ": [forms[2], ""],
+          "ಿ": [forms[3], ""],
+          "ೀ": [forms[3], "Ã"],
+          "ು": [forms[5], ""],
+          "ೂ": [forms[6], ""],
+          "ೃ": [forms[1], "È"],
+          "ೆ": [forms[8], ""],
+          "ೇ": [forms[8], "Ã"],
+          "ೈ": [forms[8], "Ê"],
+          "ೊ": [forms[11], ""],
+          "ೋ": [forms[11], "Ã"],
+          "ೌ": [forms[13], ""],
         };
-        const clusterForm = finalVirama
-          ? forms[1] + spacedTails + "ï"
-          : clusterForms[sign];
-        // Repha follows the complete cluster, including its vowel bytes.
-        text += clusterForm + (isRepha ? "ð" : "");
+        let clusterForm;
+        // ಪು ಫು ವು: the u-hook reaches right, so typists put the spacer ö before the ottu (ಕಪ್ಪು = PÀ¥ÀÅöà)
+        const spacer = T && sign === "ು" && /^[ಪಫವ]$/u.test(baseLetter) ? "ö" : "";
+        if (finalVirama) clusterForm = forms[1] + T + R + "ï"; // ಕ್ಸ್ = PÀìï, the halant last
+        else {
+          const [head, after] = build[sign];
+          // ೃ under an ottu uses its after-ottu shape ø (ಸಂಸ್ಕೃತಿ = ¸ÀA¸ÀÌøw)
+          const right = after === "È" && T ? "ø" : after;
+          // order (Karnataka typists, KLE spec 9): shape, ottus, ೃ / length marks, then the repha
+          clusterForm = head + spacer + T + right + R;
+        }
+        text += clusterForm;
         if (prepared[cursor] === "ಂ") { text += "A"; cursor += 1; }
         else if (prepared[cursor] === "ಃ") { text += "B"; cursor += 1; }
         i = cursor;
@@ -361,8 +372,9 @@ function convertUnicode(input) {
       }
     }
 
+    const boundaryAfter = (n) => !/[\u0CBE-\u0CCD\u0CD5\u0CD6\u0CBC\u200D]/u.test(prepared[i + n] || "");
     const special = (revIndex.get(prepared[i]) || []).find((candidate) =>
-      candidate.length > 1 && prepared.startsWith(candidate, i),
+      candidate.length > 1 && prepared.startsWith(candidate, i) && boundaryAfter(candidate.length),
     );
     if (special) {
       text += reverseMap.get(special);
@@ -370,13 +382,16 @@ function convertUnicode(input) {
       continue;
     }
 
-    const key = (revIndex.get(prepared[i]) || []).find((candidate) => prepared.startsWith(candidate, i));
+    const key = (revIndex.get(prepared[i]) || []).find((candidate) => prepared.startsWith(candidate, i) && (candidate.length === 1 || boundaryAfter(candidate.length)));
     if (key) {
       text += reverseMap.get(key);
       i += key.length;
       continue;
     }
 
+    // a sign with no letter of its own (after a joiner, a digit or a space): write its glyph rather than leave Unicode behind
+    const LOOSE = { "್": "ï", "ಾ": "Á", "ಿ": "Â", "ೀ": "ÂÃ", "ು": "Ä", "ೂ": "Æ", "ೃ": "È", "ೄ": "ÈÈ", "ೆ": "É", "ೇ": "ÉÃ", "ೈ": "ÉÊ", "ೊ": "ÉÆ", "ೋ": "ÉÆÃ", "ೌ": "Ë", "ೕ": "Ã", "ೖ": "Ê", "ಂ": "A", "ಃ": "B" };
+    if (LOOSE[first] !== undefined) { text += LOOSE[first]; unknown.push({ char: first, position: i }); i += 1; continue; }
     text += first;
     if (/[ಀ-೿]/u.test(first)) unknown.push({ char: first, position: i });
     i += 1;
@@ -456,7 +471,8 @@ function toUnicode(text, opts = {}) {
 }
 function toAscii(text) {
   const r = convertUnicode(text);
-  return { text: restoreLiteralFractions(restoreEnglishMarkers(r.text)), unknown: r.unknown, clean: r.clean };
+  // ZWNJ / ZWJ have no place in an ASCII font: the visible halant is already in the Nudi bytes
+  return { text: restoreLiteralFractions(restoreEnglishMarkers(r.text)).replace(/[\u200C\u200D]/g, ''), unknown: r.unknown, clean: r.clean };
 }
 const api = { toUnicode, toAscii, convertKannada, convertUnicode };
 if (typeof window !== 'undefined') { window.BV = window.BV || {}; window.BV.BVKannada = api; }

@@ -13,8 +13,14 @@
   // ================================================================== What's new
   App.WHATS_NEW_PREV = App.WHATS_NEW;
   App.WHATS_NEW = {
-    version: '0.10.0',
+    version: '0.10.1',
     groups: [
+      ['New in 0.10.1', [
+        'Unicode to Nudi writes every syllable the way Karnataka typists did: ಕಾರ್ಯ with its repha, ನಿರ್ದೇಶಕ, ಸಂಸ್ಕೃತಿ, ಪ್ರೋತ್ಸಾಹ, ಲಕ್ಷ್ಮೀ and ಕಪ್ಪು all draw correctly in the Nudi fonts, and no Unicode is left behind.',
+        'PageMaker text blocks keep their own text, so pages no longer drift when a font comes out a little wider: the block is tightened slightly instead (Layout > Keep PageMaker Text Blocks).',
+        'Separate selections as in Word: hold Ctrl and drag to add more text, even in another text block. Formatting, Delete and Copy work on every piece.',
+        'BV Studio (Window > Interface Mode): our suggested layout, the best of the other four.',
+      ]],
       ['The PageMaker 7 keyboard, all of it', [
         'Every key on the PageMaker 7 shortcut card now works. Help > Keyboard Shortcuts (F1) lists them all.',
         'Tools as in PageMaker 7: Shift+F1 to Shift+F7, and with Alt for text, crop, constrained line, the three frames and zoom.',

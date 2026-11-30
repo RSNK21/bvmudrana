@@ -202,6 +202,20 @@
 
     const FN_GAP = 9; // space and the short rule above the footnotes
     let fnBump = false;
+    // Text blocks kept as in PageMaker: text that PageMaker put in block n never runs on into
+    // block n+1 (that would push every later block, and page, out of place). The surplus stays
+    // hidden as local overset, shown by a red mark on that block.
+    const keepBlocks = !!(S0.keepBlocks && frames.length > 1);
+    const capFrame = keepBlocks ? new Array(story.paras.length) : null;
+    if (keepBlocks) {
+      let anchor = Infinity;
+      for (let q = story.paras.length - 1; q >= 0; q--) {
+        capFrame[q] = anchor - 1;
+        const ov = story.paras[q].ov;
+        if (ov && ov.frameStart != null && q > 0) anchor = ov.frameStart;
+      }
+    }
+    res.localOver = {};
     outer: for (let p = 0; p < story.paras.length; p++) {
       const para = story.paras[p];
       const pp = BV.paraProps(doc, para);
@@ -275,7 +289,14 @@
           }
           if (need > frameH(frame)) need = leading; // could never fit: just flow
         }
-        if (top + need > frameH(frame) + 0.5 && (top + leading > frameH(frame) + 0.5 || fi < frames.length - 1)) {
+        const capped = keepBlocks && fi + 1 > capFrame[p];
+        if (top + need > frameH(frame) + 0.5 && (top + leading > frameH(frame) + 0.5 || fi < frames.length - 1) && !(capped && top + leading <= frameH(frame) + 0.5)) {
+          if (capped) {
+            res.localOver[frame.id] = (res.localOver[frame.id] || 0) + 1;
+            res.hasLocalOver = true;
+            ti = toks.length;
+            break;
+          }
           // widow control: carry enough lines over that the next block doesn't start with a lone line
           if (!firstLine && pp.widow > 0 && fi < frames.length - 1) {
             const remW = toks.slice(ti).reduce((s0, t) => s0 + t.ww + t.sw, 0);

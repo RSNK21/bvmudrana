@@ -461,7 +461,7 @@
     ok(/oklch|rgb|color/.test(acc), 'Material You takes its colours from the seed (' + acc.trim().slice(0, 30) + ')');
     App.command('appearance'); await wait(500);
     await native.capture(out + '/29-appearance.png');
-    ok(document.querySelectorAll('.ap-card[data-mode]').length === 4 && document.querySelectorAll('.ap-card[data-theme-id]').length === 7, 'Appearance dialog offers 4 modes and 7 themes');
+    ok(document.querySelectorAll('.ap-card[data-mode]').length === 5 && document.querySelectorAll('.ap-card[data-theme-id]').length === 7, 'Appearance dialog offers 5 modes (BV Studio first) and 7 themes');
     document.querySelector('#modal-root .btn.primary').click(); await wait(100);
     App.setSeed(48);
     App.setTheme('dark');
@@ -1245,6 +1245,96 @@
     await wait(100);
   }
 
+  // ------------------------------------------------------------------ 0.10.1: PageMaker blocks keep their text
+  async function fitTest(out) {
+    const dir = new URLSearchParams(location.search).get('pm');
+    if (!dir) return;
+    for (const name of ['vivaha.p65', 'thesis.p65', 'chap02.pm5']) {
+      const data = await native.openPath(dir + '/' + name);
+      if (data.error) continue;
+      const { doc } = BV.PMImport.toDoc(data.pm, { kannadaFont: 'Noto Serif Kannada', nudiScale: 0.9, availableFonts: App.fontSet });
+      App.setDoc(doc, null);
+      await wait(100);
+      // drift: a paragraph that PageMaker started in block n but lands in a later block here
+      const drift = () => { let n = 0; for (const st of Object.values(doc.stories)) { const L = App.layoutFor(st); for (const l of L.lines) { const pa = st.paras[l.para]; if (l.first && pa.ov && pa.ov.frameStart != null && st.frames.indexOf(l.frame) !== pa.ov.frameStart) n++; } } return n; };
+      const locals = () => Object.values(doc.stories).reduce((a, st) => a + Object.keys(App.layoutFor(st).localOver || {}).length, 0);
+      doc.setup.keepBlocks = false; App.markAll();
+      const d0 = drift();
+      doc.setup.keepBlocks = true; App.markAll();
+      const d1 = drift(), l1 = locals();
+      const t0 = performance.now();
+      const r = App.fitStories(Object.values(doc.stories));
+      const ms = Math.round(performance.now() - t0);
+      const l2 = locals();
+      ok(d1 === 0 && l2 <= l1, `${name}: paragraphs out of their PageMaker block ${d0} → ${d1}; blocks with text left over ${l1} → ${l2} after tightening (${r.fitted} stories tightened, ${ms} ms)`);
+      App.render(); await wait(300);
+      await native.capture(`${out}/fit-${name.replace(/\W/g, '_')}.png`);
+    }
+  }
+
+  // ------------------------------------------------------------------ 0.10.1: Nudi writing, separate selections, BV Studio
+  async function v101Test(out) {
+    App.closeMenus && App.closeMenus();
+    const T = BV.Text, L = BV.Legacy;
+    // the forms Karnataka typists stored (KLE conformance lines), checked in the Nudi 01 e font
+    const want = { 'ಧ್ಯಾ': 'zsÁå', 'ತತ್ತ್ವ': 'vÀvÀÛöé', 'ಸ್ತ್ರೀ': '¹ÛçÃ', 'ಪುಸ್ತಕ': '¥ÀÅ¸ÀÛPÀ', 'ಯೆ': 'AiÉÄ', 'ನ್ನು': '£ÀÄß', 'ಕಾರ್ಯ': 'PÁAiÀÄð', 'ನಿರ್ದೇಶಕ': '¤zÉÃð±ÀPÀ', 'ಷ್ಟೋ': 'µÉÆÖÃ', 'ತಮ್': 'vÀªÀiï',
+      'ಕಪ್ಪು': 'PÀ¥ÀÅöà', 'ಸಂಸ್ಕೃತಿ': '¸ÀA¸ÀÌøw', 'ಪ್ರೋತ್ಸಾಹ': '¥ÉÇæÃvÁìºÀ', 'ಲಕ್ಷ್ಮೀ': '®QëöäÃ', 'ಆಕರ್ಷಣೀಯಗೊಳಿಸು': 'DPÀµÀðtÂÃAiÀÄUÉÆ½¸ÀÄ' };
+    const bad = Object.entries(want).filter(([u, a]) => L.fromUnicode(u, 'nudi') !== a);
+    ok(!bad.length, 'Unicode → Nudi writes what Karnataka typists stored (repha over ಯ, length mark before the repha, ø under an ottu, spacer after ಪು, ಪೊ with Ç, no stray Unicode)' + (bad.length ? ': ' + bad.map(([u, a]) => `${u} gave ${L.fromUnicode(u, 'nudi')} not ${a}`).join(', ') : ''));
+    const para = 'ಭಾರತೀಯ ಸಂಗೀತವು ಆಧ್ಯಾತ್ಮಿಕತೆಯೆಡೆಗೆ ಮುಖಮಾಡಿದ ಸಂಗೀತವಾಗಿ ಮತ್ತು ಅನಿವಾರ್ಯವಾಗಿಯೇ ಗಾಯನ ಸಂಗೀತವಾಗಿ ವಿಕಾಸಗೊಂಡಿತು. ಶಬ್ದಾರ್ಥದಲ್ಲಿ ಕೇವಲ ಆಧ್ಯಾತ್ಮಿಕವಾಗಿದ್ದವು ಸ್ತ್ರೀ ರಾಷ್ಟ್ರೀಯ ತತ್ತ್ವ ಕ್ಷೇತ್ರ ಧರ್ಮ ಸೌಂದರ್ಯ ಪ್ರಾಚೀನ ಉಗಮಸ್ಥಾನ';
+    const back = L.nudiToUnicode(L.fromUnicode(para, 'nudi'));
+    ok(back === para, 'Unicode → Nudi → Unicode gives the paragraph back unchanged' + (back === para ? '' : ': ' + back));
+    // separate selections
+    const d = BV.newDocument({ pageCount: 1 });
+    App.setDoc(d, null);
+    await wait(100);
+    const col = BV.pageColumns(d, d.pages[0].id)[0];
+    const st = BV.newStory(d, 'Body text');
+    st.paras = [{ style: 'Body text', runs: [{ t: 'one two three four five' }] }];
+    const fr = BV.newItem(d, 'text', d.pages[0].id, col.x, col.y, col.w, 100, { storyId: st.id, stroke: 'none', strokeWidth: 0 });
+    st.frames.push(fr.id);
+    App.markAll(); App.setTool('text');
+    App.sel = { kind: 'text', sid: st.id, a: { p: 0, o: 14 }, f: { p: 0, o: 18 }, extra: [{ a: { p: 0, o: 0 }, f: { p: 0, o: 3 } }] };
+    App.render(); App.focusIME && App.focusIME();
+    App.applyChar({ bold: true });
+    const boldText = st.paras[0].runs.filter((r) => r.bold).map((r) => r.t).join('|');
+    ok(boldText === 'one|four', 'Ctrl-selected separate words take formatting together: ' + boldText);
+    App.sel = { kind: 'text', sid: st.id, a: { p: 0, o: 14 }, f: { p: 0, o: 18 }, extra: [{ a: { p: 0, o: 0 }, f: { p: 0, o: 3 } }] };
+    App.render(); await wait(250); await native.capture(out + '/v101-multisel.png');
+    document.getElementById('ime').dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', code: 'Delete', bubbles: true, cancelable: true }));
+    ok(T.paraText(st.paras[0]) === ' two three  five', 'Delete removes every selected piece: ' + JSON.stringify(T.paraText(st.paras[0])));
+    // with the mouse: select a word, then Ctrl+drag over a word in ANOTHER text block
+    st.paras = [{ style: 'Body text', runs: [{ t: 'alpha beta gamma' }] }];
+    const st2 = BV.newStory(d, 'Body text');
+    st2.paras = [{ style: 'Body text', runs: [{ t: 'delta epsilon zeta' }] }];
+    const fr2 = BV.newItem(d, 'text', d.pages[0].id, col.x, col.y + 160, col.w, 100, { storyId: st2.id, stroke: 'none', strokeWidth: 0 });
+    st2.frames.push(fr2.id);
+    App.markAll(); App.setTool('text');
+    App.sel = { kind: 'text', sid: st.id, a: { p: 0, o: 6 }, f: { p: 0, o: 10 } };
+    App.render(); await wait(150);
+    const at = (sid, o) => { const loc = App.locate(sid, { p: 0, o }); return App.spreadToClient(loc.p.x0 + loc.it.x + loc.x, loc.it.y + loc.top + loc.h / 2); };
+    const board = document.getElementById('board');
+    const p0 = at(st2.id, 6), p1 = at(st2.id, 13);
+    await wait(500);
+    board.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0, clientX: p0.x, clientY: p0.y, ctrlKey: true }));
+    window.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: p1.x, clientY: p1.y, ctrlKey: true }));
+    window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, button: 0, clientX: p1.x, clientY: p1.y, ctrlKey: true }));
+    await wait(100);
+    const pieces = (App.textRanges ? App.textRanges() : []).map((r) => T.paraText(d.stories[r.sid].paras[0]).slice(r.a.o, r.f.o));
+    ok(pieces.length === 2 && pieces.includes('beta') && pieces.some((x) => /epsilon/.test(x)), 'Ctrl+drag adds a piece from another text block, keeping the first: ' + JSON.stringify(pieces));
+    App.applyChar({ italic: true });
+    ok(st.paras[0].runs.some((r) => r.italic && r.t === 'beta') && st2.paras[0].runs.some((r) => r.italic && /epsilon/.test(r.t)), 'formatting reaches both text blocks');
+    await native.capture(out + '/v101-multisel2.png');
+    const sen = App.sentenceAt(st.id, { p: 0, o: 6 });
+    ok(sen && sen.a.o === 0, 'Ctrl+click finds the sentence');
+    // BV Studio
+    App.setMode('bv');
+    await wait(600);
+    ok(App.mode === 'bv' && !document.getElementById('pal-pages').hidden && !document.getElementById('pal-tools').hidden && App.MODES[0].id === 'bv', 'BV Studio mode: toolbox, pages panel and palettes together, listed first');
+    await native.capture(out + '/v101-bvstudio.png');
+    App.setMode('pagemaker');
+  }
+
   App.selfTest = async function () {
     const out = new URLSearchParams(location.search).get('out');
     try {
@@ -1258,7 +1348,7 @@
       if (mb) { mb.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); await wait(300); const sub = [...document.querySelectorAll('.menu-pop .mi')].find((m) => /T&?ype Style|Type Style/.test(m.textContent)); if (sub) sub.dispatchEvent(new MouseEvent('mousemove', { bubbles: true })); await wait(450); await native.capture(out + '/00b-menu.png'); document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); }
       ok(document.querySelectorAll('#menubar .mb-item').length === 9, 'in-window menu bar with 9 PageMaker menus');
       const only = new URLSearchParams(location.search).get('only');
-      if (only) { for (const t of only.split(',')) await ({ pm: pmTest, praja: prajaTest, modes: modesTest, v5: v5Test, v9: v9Test, pm5: pm5Test, shots: shotsTest, imp: impTest, v10: v10Test, new: typeof newTest === 'function' ? newTest : async () => {} })[t](out); throw new Error('only: ' + only + ' done'); }
+      if (only) { for (const t of only.split(',')) await ({ pm: pmTest, praja: prajaTest, modes: modesTest, v5: v5Test, v9: v9Test, pm5: pm5Test, shots: shotsTest, imp: impTest, v10: v10Test, fit: fitTest, v101: v101Test, new: typeof newTest === 'function' ? newTest : async () => {} })[t](out); throw new Error('only: ' + only + ' done'); }
       const doc = BV.newDocument({ pageCount: 1 });
       App.setDoc(doc, null);
       await wait(200);
@@ -1373,6 +1463,8 @@
       await newTest(out);
       await v9Test(out);
       await v10Test(out);
+      await fitTest(out);
+      await v101Test(out);
       await pmTest(out);
     } catch (e) {
       log.push('ERROR ' + (e.stack || e));

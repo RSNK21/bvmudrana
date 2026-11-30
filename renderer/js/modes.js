@@ -22,6 +22,7 @@
   ];
   const SEEDS = [['Saffron', 48], ['Rose', 10], ['Violet', 305], ['Blue', 255], ['Teal', 195], ['Green', 145], ['Gold', 85]];
   const MODES = [
+    { id: 'bv', name: 'BV Studio', note: 'Our suggestion, the best of the other four: PageMaker\'s menus, toolbox and palettes, the pages panel and command search from Advanced, the zoom slider from Word, with Smart Guides and curly quotes switched on and the palettes set out tidily.', good: 'Everyone (suggested)' },
     { id: 'pagemaker', name: 'PageMaker', note: 'The PageMaker 7 layout you know: toolbox, control palette, styles and colours palettes.', good: 'Everyday typesetting' },
     { id: 'advanced', name: 'Advanced', note: 'Everything at once: every palette, the pages panel and align palette, tighter spacing.', good: 'Big books and power users' },
     { id: 'word', name: 'Word style', note: 'A tabbed ribbon like Microsoft Word: Home, Insert, Layout, Language, Review, View.', good: 'People who know Word' },
@@ -163,6 +164,7 @@
   // ================================================================== modes
   const PALETTES = ['pal-tools', 'pal-control', 'pal-sc', 'pal-lm', 'pal-pages', 'pal-align'];
   const LAYOUT = {
+    bv: { 'pal-tools': 1, 'pal-control': 1, 'pal-sc': 1, 'pal-lm': 1, 'pal-pages': 1, 'pal-align': 0, rulers: 1 },
     pagemaker: { 'pal-tools': 1, 'pal-control': 1, 'pal-sc': 1, 'pal-lm': 1, 'pal-pages': 0, 'pal-align': 0, rulers: 1 },
     advanced: { 'pal-tools': 1, 'pal-control': 1, 'pal-sc': 1, 'pal-lm': 1, 'pal-pages': 1, 'pal-align': 1, rulers: 1 },
     word: { 'pal-tools': 0, 'pal-control': 0, 'pal-sc': 0, 'pal-lm': 0, 'pal-pages': 0, 'pal-align': 0, rulers: 1 },
@@ -172,6 +174,19 @@
     App.showRulers = !!on;
     document.body.classList.toggle('hide-rulers', !on);
     if (window.native) native.menuState({ rulers: !!on });
+  }
+  // BV Studio: palettes set out in two tidy columns, and the helpers people like switched on
+  function bvStudio() {
+    const place = { 'pal-tools': 'left:34px;top:112px', 'pal-pages': 'left:34px;top:412px;height:300px', 'pal-sc': 'right:16px;top:112px', 'pal-lm': 'right:16px;top:470px', 'pal-control': 'left:300px;bottom:50px' };
+    for (const [id, css] of Object.entries(place)) {
+      const el = $(id);
+      if (!el) continue;
+      el.style.left = el.style.top = el.style.right = el.style.bottom = el.style.transform = el.style.height = '';
+      for (const kv of css.split(';')) { const [k, v] = kv.split(':'); el.style[k] = v; }
+      try { store.set('panel.' + id, null); } catch (_) {}
+    }
+    if (!App.smartGuides && App.command) App.command('smartGuides');
+    if (!App.smartQuotes && App.command) App.command('smartQuotes');
   }
   App.setMode = function (m, initial) {
     if (!LAYOUT[m]) m = 'pagemaker';
@@ -185,6 +200,7 @@
       for (const id of PALETTES) { const el = $(id); if (el && el.hidden === !!L[id]) App.showPanel(id, !!L[id]); }
       if (!initial || !L.rulers) setRulers(L.rulers);
     }
+    if (m === 'bv' && !initial) bvStudio();
     if (window.native) native.menuState(Object.fromEntries(MODES.map((x) => ['mode_' + x.id, x.id === m])));
     const chip = $('st-mode');
     if (chip) chip.textContent = MODES.find((x) => x.id === m).name;
@@ -518,6 +534,7 @@
   // ================================================================== Appearance dialog
   function miniMode(id) {
     const pal = '<i class="mm-pal"></i>';
+    if (id === 'bv') return '<i class="mm-menu"></i><i class="mm-bar thin"></i><i class="mm-tools"></i><i class="mm-pal l2"></i><i class="mm-page sm"></i><i class="mm-pal r1"></i><i class="mm-pal r2"></i><i class="mm-ctl"></i>';
     if (id === 'pagemaker') return '<i class="mm-menu"></i><i class="mm-bar"></i><i class="mm-tools"></i><i class="mm-page"></i><i class="mm-pal r1"></i><i class="mm-pal r2"></i><i class="mm-ctl"></i>';
     if (id === 'advanced') return '<i class="mm-menu"></i><i class="mm-bar thin"></i><i class="mm-tools"></i><i class="mm-pal l2"></i><i class="mm-page sm"></i><i class="mm-pal r1"></i><i class="mm-pal r2"></i><i class="mm-pal r3"></i><i class="mm-ctl"></i>';
     if (id === 'word') return '<i class="mm-tabs"></i><i class="mm-ribbon"></i><i class="mm-page wide"></i>';
@@ -658,7 +675,9 @@
     wrap('render', () => { if (App.mode === 'word') buildGallery(); });
     const sw = App.showWelcome;
     if (sw) App.showWelcome = async function () { const r = await sw.apply(this, arguments); decorateWelcome(); return r; };
-    App.setMode(store.get('mode', 'pagemaker'), true);
+    // first start: BV Studio, laid out fully; later starts keep the mode and palettes as they were left
+    const firstRun = store.get('mode', null) === null;
+    App.setMode(store.get('mode', 'bv'), !firstRun);
     syncChrome();
   }
   applySeed();

@@ -196,7 +196,14 @@
     if (hit) {
       const pos = posInFrame(hit.it, pt, hit.p);
       const sid = hit.it.storyId;
-      if (App.sel.kind === 'text' && App.sel.sid !== sid) App.leaveText();
+      // Ctrl (as in Word): add another, separate piece of text to the selection, in this story or another one
+      const ctrl = (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey;
+      let extra = null;
+      if (ctrl && App.sel.kind === 'text' && App.keepSelectionPiece) {
+        // a double or triple click grows the piece just started, so it is not kept twice
+        extra = lastClick.n === 1 ? App.keepSelectionPiece() : (App.sel.extra || []).slice();
+      }
+      if (App.sel.kind === 'text' && App.sel.sid !== sid && !extra) App.leaveText();
       if (lastClick.n === 2) {
         const text = T.paraText(doc().stories[sid].paras[pos.p]);
         const [a, b] = T.wordBounds(text, pos.o);
@@ -209,9 +216,10 @@
       } else {
         App.sel = { kind: 'text', sid, a: pos, f: { ...pos } };
       }
+      if (ctrl) { App.sel.extra = extra || []; }
       App.typingAttrs = null;
       App.goalX = null;
-      App.drag = { type: 'textsel', sid, start: App.sel.a };
+      App.drag = { type: 'textsel', sid, start: App.sel.a, ctrl, clicks: lastClick.n };
       focusIME();
       App.render();
       return;
@@ -398,7 +406,15 @@
     if (!d) return;
     const pt = App.clientToSpread(e.clientX, e.clientY);
     if (d.type === 'pan') { $('board').classList.remove('panning'); return; }
-    if (d.type === 'textsel') { focusIME(); App.render(); return; }
+    if (d.type === 'textsel') {
+      // Ctrl+click without dragging selects the sentence (Word)
+      if (d.ctrl && d.clicks === 1 && App.sel.kind === 'text' && !T.cmp(App.sel.a, App.sel.f) && App.sentenceAt) {
+        const r = App.sentenceAt(App.sel.sid, App.sel.f);
+        if (r) { App.sel.a = r.a; App.sel.f = r.f; }
+      }
+      if (App.sel.extra && App.sel.extra.length) BV.UI.status(`${App.sel.extra.length + 1} separate pieces of text selected. Formatting applies to all of them; Delete removes them all; Ctrl+C copies them.`, 4000);
+      focusIME(); App.render(); return;
+    }
     if (d.type === 'move') { if (d.moved) { reassignPages(d.orig.map((o) => o.id)); App.changed(); } return; }
     if (d.type === 'resize') { App.changed(); return; }
     if (d.type === 'shade') {

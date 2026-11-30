@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>BV_Kannada_Word_AddIn</AssemblyName>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net40</TargetFramework>
+    <PlatformTarget>x86</PlatformTarget>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <LangVersion>11.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <RootNamespace />
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Xml" />
+    <Reference Include="System.Core" />
+    <None Remove="Brahmavidya.KannadaWordAddin.dll" />
+    <None Remove="NUDI01.TTF" />
+    <EmbeddedResource Include="Brahmavidya.KannadaWordAddin.dll" LogicalName="Brahmavidya.KannadaWordAddin.dll" />
+    <EmbeddedResource Include="NUDI01.TTF" LogicalName="NUDI01.TTF" />
+  </ItemGroup>
+</Project>

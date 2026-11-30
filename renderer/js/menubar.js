@@ -114,6 +114,8 @@
       if (!mi || mi.classList.contains('disabled')) return;
       const it = items[+mi.dataset.i];
       if (it.submenu) { openSub(entry, +mi.dataset.i); return; }
+      // PageMaker: Shift (and Ctrl+Shift) change some menu commands (Save all, Close all, Revert to mini-save …)
+      App.menuMods = { shift: e.shiftKey, ctrl: e.ctrlKey, alt: e.altKey, at: Date.now() };
       run(it);
     });
     requestAnimationFrame(() => el.classList.add('in'));
@@ -168,6 +170,8 @@
 
   // ---------------------------------------------------------------- keyboard
   function onKeyDown(e) {
+    // PageMaker 7 keys that depend on where you are (typing or laying out) are decided first
+    if (!stack.length && !altMode && App.preAccel && App.preAccel(e)) { e.preventDefault(); e.stopPropagation(); altArmed = false; return; }
     if (e.key === 'Alt') { altArmed = !e.repeat; return; }
     altArmed = false;
     if (stack.length || altMode) {

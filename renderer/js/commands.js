@@ -150,12 +150,19 @@
     const s = isNew ? BV.newDocument().setup : doc().setup;
     const u = s.units;
     const f = (v) => BV.fmt(v, u);
-    const sizes = BV.PAGE_SIZES.map((p, i) => `<option value="${i}">${esc(p.name)}</option>`).join('');
+    const wiki = BV.PRINT_WIKI_SIZES || [];
+    const bySeries = {};
+    wiki.forEach((p, i) => { (bySeries[p[1]] = bySeries[p[1]] || []).push(`<option value="w${i}">${esc(p[0])} (${+p[2]} × ${+p[3]} mm)</option>`); });
+    const series = [...(BV.SERIES_ORDER || []).filter((k) => bySeries[k]), ...Object.keys(bySeries).filter((k) => !(BV.SERIES_ORDER || []).includes(k))];
+    const sizes = `<optgroup label="Common Indian book sizes">${BV.PAGE_SIZES.map((p, i) => `<option value="${i}">${esc(p.name)}</option>`).join('')}</optgroup>` +
+      series.map((k) => `<optgroup label="${esc(k)}">${bySeries[k].join('')}</optgroup>`).join('');
     const r = await UI.dialog({
       title: isNew ? 'New Publication: Document Setup' : 'Document Setup',
       width: 520,
       html: `
-        <div class="row"><label for="ds-size">Page size</label><select id="ds-size"><option value="custom">Custom</option>${sizes}</select></div>
+        <div class="row"><label for="ds-size">Page size</label><select id="ds-size" style="width:100%;max-width:100%;min-width:0"><option value="custom">Custom</option>${sizes}</select></div>
+        <div class="row"><label for="ds-find">Find a size</label><div style="display:flex;gap:6px;min-width:0"><input type="search" id="ds-find" placeholder="A4, crown, 6 x 9, postcard…" style="flex:1;min-width:0"><select id="ds-or" title="Orientation" style="flex:none;width:auto"><option value="tall">Tall</option><option value="wide">Wide</option></select></div></div>
+        <p class="note" style="margin-top:-4px">${wiki.length + BV.PAGE_SIZES.length} paper, book, envelope and card sizes (most from Print Wiki, print.wiki, CC BY 4.0).</p>
         <div class="row2">
           <label>Width<input type="number" step="any" id="ds-w" value="${f(s.w)}"></label>
           <label>Height<input type="number" step="any" id="ds-h" value="${f(s.h)}"></label>
@@ -187,15 +194,47 @@
           </div>
         </fieldset>`,
       onOpen: (el) => {
-        const sel = el.querySelector('#ds-size');
-        const match = BV.PAGE_SIZES.findIndex((p) => Math.abs(p.w * BV.UNITS.mm - s.w) < 1 && Math.abs(p.h * BV.UNITS.mm - s.h) < 1);
-        sel.value = match >= 0 ? String(match) : 'custom';
-        sel.onchange = () => {
-          if (sel.value === 'custom') return;
-          const ps = BV.PAGE_SIZES[+sel.value], cu = el.querySelector('#ds-u').value;
-          el.querySelector('#ds-w').value = BV.fmt(ps.w * BV.UNITS.mm, cu);
-          el.querySelector('#ds-h').value = BV.fmt(ps.h * BV.UNITS.mm, cu);
+        const sel = el.querySelector('#ds-size'), orSel = el.querySelector('#ds-or'), find = el.querySelector('#ds-find');
+        const dims = (v) => { if (v === 'custom') return null; if (v[0] === 'w') { const p = wiki[+v.slice(1)]; return p && { w: p[2], h: p[3] }; } return BV.PAGE_SIZES[+v]; };
+        const near = (a, b) => Math.abs(a * BV.UNITS.mm - b) < 1.5;
+        const pick = () => {
+          for (const o of sel.options) { const d = dims(o.value); if (!d) continue; if (near(d.w, s.w) && near(d.h, s.h)) return [o.value, 'tall']; if (near(d.w, s.h) && near(d.h, s.w)) return [o.value, 'wide']; }
+          return ['custom', s.w > s.h ? 'wide' : 'tall'];
         };
+        const [v0, o0] = pick();
+        sel.value = v0; orSel.value = o0;
+        const apply = () => {
+          const ps = dims(sel.value), cu = el.querySelector('#ds-u').value;
+          if (!ps) return;
+          let w = Math.min(ps.w, ps.h), h = Math.max(ps.w, ps.h);
+          if (orSel.value === 'wide') [w, h] = [h, w];
+          el.querySelector('#ds-w').value = BV.fmt(w * BV.UNITS.mm, cu);
+          el.querySelector('#ds-h').value = BV.fmt(h * BV.UNITS.mm, cu);
+        };
+        sel.onchange = apply;
+        orSel.onchange = () => {
+          if (sel.value !== 'custom') return apply();
+          const W = el.querySelector('#ds-w'), H = el.querySelector('#ds-h');
+          const a = parseFloat(W.value) || 0, b = parseFloat(H.value) || 0;
+          if ((orSel.value === 'wide') !== (a > b)) { W.value = H.value; H.value = String(a); }
+        };
+        // typing filters the list; the first match is chosen
+        find.oninput = () => {
+          const q = find.value.trim().toLowerCase().replace(/[x×*]/g, ' x ').replace(/\s+/g, ' ');
+          let first = null;
+          for (const g of sel.querySelectorAll('optgroup')) {
+            let any = false;
+            for (const o of g.querySelectorAll('option')) {
+              const t = (g.label + ' ' + o.textContent).toLowerCase().replace(/×/g, ' x ').replace(/\s+/g, ' ');
+              const ok = !q || q.split(' ').filter((w) => w && w !== 'x').every((w) => t.includes(w));
+              o.hidden = !ok; if (ok) { any = true; if (!first) first = o; }
+            }
+            g.hidden = !any;
+          }
+          if (q && first) { sel.value = first.value; apply(); }
+        };
+        el.querySelector('#ds-w').addEventListener('input', () => { sel.value = 'custom'; });
+        el.querySelector('#ds-h').addEventListener('input', () => { sel.value = 'custom'; });
         let prevU = u;
         el.querySelector('#ds-u').onchange = (e) => {
           const nu = e.target.value;
@@ -259,6 +298,8 @@
           <label>Space after (pt)<input type="number" step="any" id="es-sa" value="${st.spaceAfter || 0}"></label>
           <label class="check" style="flex-direction:row;grid-column:span 2"><input type="checkbox" id="es-bb" ${st.breakBefore ? 'checked' : ''}> Start in a new text block (next page)</label>
           <label class="check" style="flex-direction:row;grid-column:span 2"><input type="checkbox" id="es-kn" ${st.keepNext ? 'checked' : ''}> Keep with next paragraph</label>
+          <label class="check" style="flex-direction:row;grid-column:span 2"><input type="checkbox" id="es-grid" ${st.alignGrid === false ? '' : 'checked'}> Align to the baseline grid (when the grid is locked)</label>
+          <label class="check" style="flex-direction:row;grid-column:span 2"><input type="checkbox" id="es-opt" ${st.optical === false ? '' : 'checked'}> Hang punctuation in the margin (when optical alignment is on)</label>
         </div></fieldset>`,
       validate: (el) => {
         const nm = UI.val(el, 'es-name').trim();
@@ -276,6 +317,7 @@
       color: UI.val(el, 'es-color'), align: UI.val(el, 'es-align'),
       firstIndent: BV.toPt(UI.num(el, 'es-fi'), u), leftIndent: BV.toPt(UI.num(el, 'es-li'), u), rightIndent: BV.toPt(UI.num(el, 'es-ri'), u),
       spaceBefore: UI.num(el, 'es-sb'), spaceAfter: UI.num(el, 'es-sa'), breakBefore: UI.checked(el, 'es-bb'), keepNext: UI.checked(el, 'es-kn'), next: UI.val(el, 'es-next'),
+      alignGrid: UI.checked(el, 'es-grid') ? undefined : false, optical: UI.checked(el, 'es-opt') ? undefined : false,
     };
     const nm = UI.val(el, 'es-name').trim();
     App.checkpoint();
@@ -529,7 +571,19 @@
         ['Hold Ctrl+Space', 'Zoom tool: click = in, Alt+click = out, drag = zoom to area'], ['Right-click', 'Toggle Fit in window ↔ Actual size'], ['Shift+right-click', 'Toggle 200%'], ['Space + drag', 'Grabber hand'],
         ['Double-click ruler corner', 'Fit in window (or reset a moved zero point)'], ['Drag from ruler corner', 'Move the zero point']]],
       ['Pages', [['PageUp / PageDown', 'Previous / next spread'], ['Ctrl+PageUp / Ctrl+PageDown', 'Go back / Go forward (page history)'], ['Ctrl+Alt+G', 'Go to page']]],
-      ['Tools', [['F9', 'Pointer ↔ text tool'], ['Shift+F1 / F4 / F2 / F6', 'Pointer / Text / Rotate / Crop'], ['Shift+F3 / F5 / F7 / F8', 'Line / Rectangle / Ellipse / Polygon']]],
+      ['Tools (PageMaker 7)', [['F9', 'Pointer ↔ text tool'], ['Shift+F1 / Shift+Alt+F1', 'Pointer / Text'], ['Shift+F2 / Shift+Alt+F2', 'Rotate / Crop'], ['Shift+F3 / Shift+Alt+F3', 'Line / Constrained line'],
+        ['Shift+F4 / Shift+Alt+F4', 'Rectangle / Rectangle frame'], ['Shift+F5 / Shift+Alt+F5', 'Ellipse / Ellipse frame'], ['Shift+F6 / Shift+Alt+F6', 'Polygon / Polygon frame'], ['Shift+F7 / Shift+Alt+F7', 'Hand / Zoom'],
+        ['Tab / Shift+Tab', 'Hide or show all palettes / all but the toolbox'], ['Ctrl+` / Ctrl+Shift+~', 'Into the Control palette / switch character ↔ paragraph view'], ['Ctrl+Alt+M', 'Next measurement unit'], ['Ctrl+Shift+F12', 'Redraw the screen'], ['F10', 'Preview']]],
+      ['Moving the cursor in text', [['Ctrl+Home / Ctrl+End', 'Start / end of the sentence'], ['Ctrl+Alt+Home / End, Ctrl+Num 9 / 3', 'Start / end of the story'], ['Ctrl+← / →', 'Previous / next word'], ['Ctrl+↑ / ↓', 'Previous / next paragraph'], ['Add Shift', 'Select as you go']]],
+      ['Kerning and size', [['Alt+← / →', 'Kern 1/100 em tighter / looser'], ['Ctrl+Alt+← / →', 'Kern 1/25 em tighter / looser'], ['Ctrl+Alt+K', 'Clear manual kerning in the selection'], ['Ctrl+Alt+Shift+> / <', 'Next standard type size up / down']]],
+      ['Special characters', [['Alt+8 / Alt+R / Alt+G', 'Bullet • / Registered ® / Copyright ©'], ['Alt+7 / Alt+6', 'Paragraph ¶ / Section §'], ['Alt+[ / Alt+]', 'Single quotes ‘ ’'], ['Alt+Shift+[ / Alt+Shift+]', 'Double quotes “ ”'],
+        ['Alt+- / Alt+Shift+-', 'En dash / Em dash'], ['Ctrl+Shift+N / M / T', 'En space / Em space / Thin space'], ['Ctrl+Alt+Space', 'Fixed (nonbreaking) space'], ['Ctrl+Alt+- / Ctrl+Alt+/', 'Nonbreaking hyphen / slash'],
+        ['Ctrl+Shift+-', 'Discretionary hyphen'], ['Ctrl+Alt+\' / Ctrl+Alt+Shift+\'', 'Straight foot \' / inch " marks'], ['Alt+Shift+F11', 'Insert Glyph palette'], ['Ctrl+Alt+Shift+K or Scroll Lock', 'Kannada keyboard on / off']]],
+      ['Find and Change codes', [['^t / ^p / ^n', 'Tab / paragraph end / line break'], ['^> / ^m / ^< / ^s', 'En / em / thin / fixed space'], ['^= / ^_ / ^- / ^~', 'En dash / em dash / discretionary / nonbreaking hyphen'], ['^8 / ^r / ^2 / ^6 / ^7', 'Bullet / ® / © / § / ¶'], ['^? / ^w / ^3 / ^^', 'Any character / any space / page number / caret']]],
+      ['Editing', [['Alt+Backspace', 'Undo'], ['Shift+Delete / Ctrl+Insert / Shift+Insert', 'Cut / Copy / Paste'], ['Ctrl+Alt+V', 'Power paste (exactly in place)'], ['Ctrl+Alt+A', 'Select everything on the current layer'], ['Ctrl+Alt+Shift+G', 'Insert a page after this one'], ['Ctrl+Shift+Y (text)', 'Fast index entry for the selected words']]],
+      ['Shift + menu choice', [['Shift+File > Save', 'Save all open publications'], ['Shift+File > Close', 'Close all'], ['Shift+File > Revert', 'Back to the last mini-save'], ['Shift+File > Recent', 'Open a copy'], ['Shift+Layout > Go to Page', 'Show every page in turn'],
+        ['Shift+Element > Mask / Unmask', 'Mask and group / Ungroup and unmask'], ['Shift+Edit > Paste Multiple', 'Repeat the last settings'], ['Ctrl+Shift+Type > Hyphenation', 'Recompose every story'],
+        ['Ctrl+click a style / colour / master', 'Edit it ([Black] makes a new colour, [None] a new master)']]],
       ['Type', [['Ctrl+T / Ctrl+M / Ctrl+I', 'Character / Paragraph / Indents-Tabs'], ['Ctrl+3', 'Define styles'], ['Ctrl+Shift+Space', 'Normal'], ['Ctrl+Shift+B / I / U', 'Bold / Italic / Underline'], ['Ctrl+Shift+/ / V', 'Strikethru / Reverse'],
         ['Ctrl+Shift+K / H', 'All caps / Small caps'], ['Ctrl+Shift+\\ / Ctrl+\\', 'Superscript / Subscript'], ['Ctrl+Shift+> / <', 'Larger / smaller'], ['Ctrl+Shift+X', 'Normal width'], ['Ctrl+Shift+Q', 'No track'],
         ['Ctrl+Backspace / Ctrl+Shift+Backspace', 'Kern closer / apart 1/25 em (add Alt: 1/100 em)'], ['Ctrl+Shift+-', 'Discretionary hyphen'], ['Ctrl+Alt+Shift+A', 'Auto leading'],
@@ -675,9 +729,10 @@
     App.setLoaded({ kind: 'text', sid: st.id });
   };
 
-  async function place() {
-    const f = await native.place();
+  async function place(opts) {
+    const f = await native.place(opts && opts.path ? { path: opts.path } : undefined);
     if (!f) return;
+    if (f.error) return UI.alert(f.error);
     if (f.kind === 'image') {
       const img = new Image();
       img.onload = () => App.setLoaded({ kind: 'image', src: f.dataURL, w: img.naturalWidth || 300, h: img.naturalHeight || 200, name: f.name, link: f.link });
@@ -703,7 +758,7 @@
           <option value="verse">Blank lines separate paragraphs (keep line breaks, verses)</option>
         </select></div>`}
         <div class="row"><label for="pl-style">Style</label><select id="pl-style">${styles.map((s) => `<option${s === App.defaultStyle ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></div>
-        <div class="row"><label for="pl-conv">Convert</label><select id="pl-conv"><option value="">No conversion</option><option value="itrans>deva">ITRANS → Devanagari</option><option value="itrans>knda">ITRANS → Kannada</option><option value="itrans>iast">ITRANS → IAST</option><option value="hk>iast">Harvard-Kyoto → IAST</option><option value="auto>knda">Devanagari → Kannada</option><option value="auto>deva">Kannada → Devanagari</option>${isDocx || isRtf ? '' : '<option value="praja>uni">Praja ASCII → Unicode Kannada (Praja Unicode font)</option><option value="nudi>uni">Nudi / Baraha ASCII → Unicode Kannada</option>'}</select></div>
+        <div class="row"><label for="pl-conv">Convert</label><select id="pl-conv"><option value="">No conversion</option><option value="itrans>deva">ITRANS → Devanagari</option><option value="itrans>knda">ITRANS → Kannada</option><option value="itrans>iast">ITRANS → IAST</option><option value="hk>iast">Harvard-Kyoto → IAST</option><option value="auto>knda">Devanagari → Kannada</option><option value="auto>deva">Kannada → Devanagari</option>${(isDocx && f.parts) || isRtf ? '' : `${isDocx ? '' : '<option value="praja>uni">Praja ASCII → Unicode Kannada (Praja Unicode font)</option><option value="nudi>uni">Nudi / Baraha ASCII → Unicode Kannada (all the text)</option>'}<option value="nudiwords>uni"${f.fromDoc && /[\u00c0-\u00ff]/.test(f.text || '') ? ' selected' : ''}>Nudi / Baraha words → Unicode Kannada (English words kept)</option>`}</select></div>
         ${App.sel.kind === 'text' ? '<label class="check"><input type="checkbox" id="pl-insert" checked> Insert at the text cursor</label>' : ''}`,
       buttons: [{ label: 'Place', value: 'ok', primary: true }, { label: 'Cancel', value: null }],
       onOpen: (el) => { if (legacyFonts.length) App.legacyWirePlan(el, legacyFonts); },
@@ -713,7 +768,9 @@
     const plan = legacyFonts.length ? App.legacyReadPlan(r.el) : { praja: null, nudi: null };
     const conv = UI.val(r.el, 'pl-conv');
     const legacyConv = conv === 'praja>uni' || conv === 'nudi>uni';
-    const cv = (s) => { if (!conv || legacyConv) return s.normalize('NFC'); const [a, b] = conv.split('>'); return BV.translit.convert(s.normalize('NFC'), a, b); };
+    // Nudi words carry letters above ASCII (À Ä ¸ …); plain English words are left alone
+    const nudiWords = (s) => s.replace(/[^\s]*[\u0080-\u00ff][^\s]*/g, (w) => BV.Legacy.nudiToUnicode(w));
+    const cv = (s) => { if (conv === 'nudiwords>uni') return nudiWords(s).normalize('NFC'); if (!conv || legacyConv) return s.normalize('NFC'); const [a, b] = conv.split('>'); return BV.translit.convert(s.normalize('NFC'), a, b); };
     let paras;
     if (isRtf || (isDocx && legacyFonts.length && f.parts)) paras = App.legacyParas(f, style, plan).map((pa) => { pa.runs.forEach((run) => { if (!run.legacy) run.t = cv(run.t); }); return pa; });
     else if (isDocx) paras = parseDocxHTML(f.html, style, cv);
@@ -908,7 +965,7 @@
         if (d) openContent({ path: App.filePath, content: d });
         return;
       }
-      case 'place': return place();
+      case 'place': return place(arg);
       case 'exportPdf': return App.exportPdfDialog ? App.exportPdfDialog() : exportPdf();
       case 'docSetup': return docSetup(false);
       case 'undo': return App.undo();

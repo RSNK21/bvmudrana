@@ -1,6 +1,6 @@
 {
   "name": "bv-mudrana",
-  "version": "0.9.2",
+  "version": "0.10.0",
   "description": "PageMaker-style layout with Unicode Kannada, Devanagari and IAST",
   "main": "main.js",
   "scripts": {
@@ -19,7 +19,8 @@
     "jszip": "^3.10.1",
     "mammoth": "^1.13.0",
     "pako": "^1.0.11",
-    "utif": "^3.1.0"
+    "utif": "^3.1.0",
+    "word-extractor": "^1.0.4"
   },
   "productName": "BV Mudrana",
   "build": {

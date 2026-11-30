@@ -476,7 +476,7 @@
   App.overlayHooks.push((p, s, px) => {
     if (!App.showBaseline) return '';
     const d = doc();
-    const g = Object.assign({ inc: 14, start: null }, App.store.get('baselineGrid', {}));
+    const g = Object.assign({ inc: 14, start: null }, App.store.get('baselineGrid', {}), d.setup.baselineGrid && d.setup.baselineGrid.on ? d.setup.baselineGrid : {});
     const m = BV.pageMargins(d, p.side);
     const y0 = g.start ?? m.top;
     let out = '<g class="baseline" shape-rendering="crispEdges">';
@@ -622,11 +622,17 @@
       case 'sampleText': return sampleText();
       case 'toggleBaseline': App.showBaseline = !App.showBaseline; App.store.set('showBaseline', App.showBaseline); native.menuState({ baseline: App.showBaseline }); return App.render();
       case 'baselineSetup': {
-        const g = Object.assign({ inc: 14, start: null }, App.store.get('baselineGrid', {}));
-        const r = await UI.dialog({ title: 'Baseline Grid', html: `<div class="row"><label for="bg-i">Increment (pt)</label><input type="number" step="any" id="bg-i" value="${g.inc}"></div><div class="row"><label for="bg-s">Start (pt from top; blank = top margin)</label><input type="text" id="bg-s" value="${g.start ?? ''}"></div><p class="note">Set the increment to the body leading so lines across columns line up.</p>` });
+        const dg = doc().setup.baselineGrid || {};
+        const g = Object.assign({ inc: 14, start: null }, App.store.get('baselineGrid', {}), dg.on ? dg : {});
+        const r = await UI.dialog({ title: 'Baseline Grid', html: `<div class="row"><label for="bg-i">Increment (pt)</label><input type="number" step="any" id="bg-i" value="${g.inc}"></div><div class="row"><label for="bg-s">Start (pt from top; blank = top margin)</label><input type="text" id="bg-s" value="${g.start ?? ''}"></div>
+          <label class="check"><input type="checkbox" id="bg-on" ${dg.on ? 'checked' : ''}> Lock text to the grid (every baseline sits on a grid line; kept with this publication)</label>
+          <p class="note">Set the increment to the body leading so lines across columns and facing pages line up. A style can opt out in Type > Define Styles > Edit.</p>` });
         if (!r) return;
         const s = UI.val(r.el, 'bg-s').trim();
-        App.store.set('baselineGrid', { inc: Math.max(2, UI.num(r.el, 'bg-i')), start: s === '' ? null : parseFloat(s) || 0 });
+        const ng = { inc: Math.max(2, UI.num(r.el, 'bg-i')), start: s === '' ? null : parseFloat(s) || 0 };
+        App.store.set('baselineGrid', ng);
+        const on = UI.checked(r.el, 'bg-on');
+        if (on || dg.on) { App.checkpoint(); doc().setup.baselineGrid = Object.assign({}, ng, { on }); App.changed(); }
         App.showBaseline = true; App.store.set('showBaseline', true); native.menuState({ baseline: true });
         return App.render();
       }

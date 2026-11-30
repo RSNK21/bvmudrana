@@ -303,8 +303,17 @@
 
     // ---------------- shapes
     function addShape(sh, recIdx, isMaster) {
-      const g = placeShape(sh, recIdx, isMaster);
+      let g = placeShape(sh, recIdx, isMaster);
       const rot = sh.xform && sh.xform.rot ? -sh.xform.rot : 0;
+      // a rotated shape: PageMaker keeps the box around the turned shape; the shape itself is the
+      // transform's box (unrotated, around the centre). Without this a turned text block becomes a narrow
+      // column with one letter per line, and turned boxes are turned twice.
+      if (rot && sh.kind !== 'line' && sh.xform.tl && sh.xform.br) {
+        const bw = Math.abs(sh.br.x - sh.tl.x), bh = Math.abs(sh.br.y - sh.tl.y);
+        const kx = bw ? g.w / bw : bh ? g.h / bh : 1;
+        const nw = Math.abs(sh.xform.br.x - sh.xform.tl.x) * kx, nh = Math.abs(sh.xform.br.y - sh.xform.tl.y) * kx;
+        if (nw > 0 && nh > 0) { const cx = g.x + g.w / 2, cy = g.y + g.h / 2; g = Object.assign({}, g, { x: cx - nw / 2, y: cy - nh / 2, w: nw, h: nh }); }
+      }
       const stroke = sh.stroke ? { stroke: sh.stroke.width > 0 ? colorHex(sh.stroke.color, sh.stroke.tint) : 'none', strokeWidth: sh.stroke.width || 0, strokeStyle: sh.stroke.type === 5 ? 'dash' : sh.stroke.type >= 6 ? 'dot' : 'solid' } : {};
       if (sh.kind === 'text') {
         const story = storyMap[sh.story];

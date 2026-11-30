@@ -162,6 +162,7 @@
    * opts.obstacles(frame): wrap rectangles in frame coordinates.
    * Returns { frames: {itemId: {lines, usedH}}, overflow, lines: [all lines] }
    */
+  const HANG = { '"': 1, "'": 1, '\u201C': 1, '\u201D': 1, '\u2018': 1, '\u2019': 1, '\u00AB': 0.5, '\u00BB': 0.5, '.': 1, ',': 1, '-': 0.75, '\u2010': 0.75, '\u2011': 0.75, '\u2013': 0.5, '\u2014': 0.5, ':': 0.5, ';': 0.5, '!': 0.25, '?': 0.25, '(': 0.3, ')': 0.3, '[': 0.3, ']': 0.3, '\u0964': 0.5, '\u0965': 0.5, '*': 0.5 };
   function layoutStory(doc, story, opts = {}) {
     const pageText = opts.pageText;
     const frames = story.frames.map((id) => doc.items[id]).filter(Boolean);
@@ -173,6 +174,17 @@
     let y = 0;
     let frame = frames[0];
     const obsCache = new Map();
+    // baseline grid (Layout > Baseline Grid): baselines snap to lines every `inc` points from `start`
+    const S0 = doc.setup || {};
+    const grid = S0.baselineGrid && S0.baselineGrid.on && S0.baselineGrid.inc > 0 ? S0.baselineGrid : null;
+    const snapTop = (top, leading, pp) => {
+      if (!grid || pp.alignGrid === false || frame.rot) return top;
+      const inc = grid.inc, st = grid.start != null ? grid.start : (S0.margins ? S0.margins.top : 0);
+      const abs = (frame.y || 0) + top + leading * 0.74;
+      const snapped = st + Math.max(1, Math.ceil((abs - st - 0.01) / inc)) * inc;
+      return top + (snapped - abs);
+    };
+    const optical = !!S0.optical;
     const obstaclesOf = (f) => {
       if (!opts.obstacles) return [];
       if (!obsCache.has(f.id)) obsCache.set(f.id, opts.obstacles(f) || []);
@@ -243,7 +255,7 @@
       do {
         if (guard++ > 20000) break outer;
         // vertical fit
-        let top = y + (firstLine && res.frames[frame.id].lines.length ? pp.spaceBefore : 0);
+        let top = snapTop(y + (firstLine && res.frames[frame.id].lines.length ? pp.spaceBefore : 0), leading, pp);
         let need = leading;
         const keepWith = pp.keepWith !== undefined && pp.keepWith !== null ? +pp.keepWith : pp.keepNext ? 2 : 0;
         if (firstLine && res.frames[frame.id].lines.length) {
@@ -285,7 +297,7 @@
             }
           }
           if (!nextFrame()) { res.overflow = true; break outer; }
-          top = y + (firstLine && res.frames[frame.id].lines.length ? pp.spaceBefore : 0);
+          top = snapTop(y + (firstLine && res.frames[frame.id].lines.length ? pp.spaceBefore : 0), leading, pp);
         }
         const W = frame.w;
         // text wrap: which parts of this band are free?
@@ -348,6 +360,16 @@
           let free = avail - cur;
           let off = 0, extra = 0;
           const align = hasTab ? 'left' : pp.align;
+          // optical margin alignment: quotes, stops, commas and hyphens hang outside the column edge
+          let hangL = 0;
+          if (optical && pp.optical !== false && lt.length && !hasTab && align !== 'center') {
+            const k0 = HANG[text[lt[0].s]];
+            if (k0 && !(dc && lineNo < dc.n)) hangL = k0 * measureRange(text, runs, lt[0].s, lt[0].s + 1, pageText);
+            const lk = lt[lt.length - 1], k1 = !lk.hy && lk.we > lk.s && HANG[text[lk.we - 1]];
+            const stretches = align === 'right' || align === 'force' || (align === 'justify' && (!lastLine || pp.justifyLast) && !forced);
+            const hangR = k1 && stretches ? k1 * measureRange(text, runs, lk.we - 1, lk.we, pageText) : 0;
+            if (align !== 'left' && align !== undefined) free += hangL + hangR;
+          }
           if (align === 'right') off = free;
           else if (align === 'center') off = free / 2;
           else if ((align === 'justify' && (!lastLine || (pp.justifyLast && free < avail * 0.2)) && !forced) || align === 'force') {
@@ -359,7 +381,7 @@
             const gaps = lt.slice(0, -1).filter((t) => t.sw > 0).length;
             if (gaps > 0) { extra = free / gaps; off = 0; }
           }
-          const base0 = ia + li + off;
+          const base0 = ia + li + off - hangL;
           const toksOut = [];
           const segs = [];
           let gapsSoFar = 0;

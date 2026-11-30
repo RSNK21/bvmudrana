@@ -15,6 +15,14 @@ Get the latest version from **[Releases](https://github.com/RSNK21/bvmudrana/rel
 
 The installer and the update aren't signed yet, so Windows may show "Windows protected your PC". Click **More info → Run anyway**.
 
+## New in 0.10.0
+
+- **PageMaker 7 keyboard**: every key on the PageMaker 7 card (renderer/js/pmkeys.js): tool keys Shift(+Alt)+F1..F7, special characters, keyboard kerning, sentence and story navigation, Tab to hide palettes, power paste, Shift + menu variants, Ctrl+click in the palettes. Find/Change caret codes (^t, ^p, ^> ...).
+- **Optical margin alignment** (Type menu) and **lock to baseline grid** (View > Baseline Grid Setup), both in the layout engine.
+- **EPUB 3 export** (File > Export).
+- **Page sizes**: 494 sizes from Print Wiki (renderer/js/papersizes.js, CC BY 4.0) in Document Setup, with search and orientation.
+- **Import**: .doc (word-extractor), .odt, Markdown, BMP; Nudi/Baraha words to Unicode; friendly messages for damaged files; every document repaired before display (renderer/js/robust.js); log file with rotation, Help > Open Log Folder / Report a Problem; portable mode (portable.txt).
+
 ## New in 0.9.2
 
 - PageMaker text blocks start exactly where they did (per-block character counts, records 0x1B) and are threaded in PageMaker's order.
@@ -100,7 +108,7 @@ Also: Help > Quick Start walks a new user through the first page, with steps tha
 
 - Smart open for PageMaker files (any version). After you pick a .pmd, .p65 or .pm6 file, BV Mudrana surveys every font in the file and recommends what to do with each one: convert Nudi/Baraha Kannada to a Unicode font, or keep it as ASCII, and which installed font to use. It measures your Nudi text against the Unicode text and suggests a size so line breaks stay the same (or letter height stays the same, your choice). Missing Latin fonts get a close substitute. Overset stories can be fitted automatically.
 - More PageMaker formatting is kept on open: outline, shadow, reverse, set width, tracking, baseline shift, superscript, subscript, small caps.
-- Kannada keyboards built in: KGP (Nudi style) and phonetic Kannada, plus phonetic Devanagari and IAST. Toggle with Scroll Lock or Ctrl+Alt+K, or click the keyboard chip in the status bar.
+- Kannada keyboards built in: KGP (Nudi style) and phonetic Kannada, plus phonetic Devanagari and IAST. Toggle with Scroll Lock or Ctrl+Alt+Shift+K, or click the keyboard chip in the status bar.
 - Footnotes (Type > Insert Footnote, Ctrl+Alt+Shift+N). Numbers update by themselves and use Kannada or Devanagari digits if you like. Notes sit at the foot of the frame and push text on when space runs out.
 - Numbering and Sections (Layout menu): roman front matter, restart numbers, prefixes.
 - Find a Command (Ctrl+Enter, or the search box in the title bar): type any menu item, style, master page or page number.

@@ -120,7 +120,7 @@
     if (App.kbd !== 'off') { lastKbd = App.kbd; App.store.set('lastKbd', lastKbd); }
     phon = null;
     const b = $('st-kbd');
-    if (b) { b.textContent = KBD[App.kbd].short; b.classList.toggle('on', App.kbd !== 'off'); b.dataset.tip = `Keyboard: ${KBD[App.kbd].label}. Scroll Lock or Ctrl+Alt+K switches. Click to choose.`; }
+    if (b) { b.textContent = KBD[App.kbd].short; b.classList.toggle('on', App.kbd !== 'off'); b.dataset.tip = `Keyboard: ${KBD[App.kbd].label}. Scroll Lock or Ctrl+Alt+Shift+K switches. Click to choose.`; }
     UI.status('Keyboard: ' + KBD[App.kbd].label, 2500);
   };
   App.toggleKeyboard = () => App.setKeyboard(App.kbd === 'off' ? lastKbd : 'off');
@@ -513,7 +513,7 @@
     }
     // Scroll Lock switches the Kannada keyboard, as in Nudi
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'ScrollLock' || (e.ctrlKey && e.altKey && !e.shiftKey && e.code === 'KeyK')) { e.preventDefault(); App.toggleKeyboard(); }
+      if (e.key === 'ScrollLock' || (e.ctrlKey && e.altKey && e.shiftKey && e.code === 'KeyK')) { e.preventDefault(); App.toggleKeyboard(); }
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && !document.querySelector('#modal-root .dlg')) { e.preventDefault(); e.stopPropagation(); App.openCommandPalette(); }
     }, true);
     App.setKeyboard('off');

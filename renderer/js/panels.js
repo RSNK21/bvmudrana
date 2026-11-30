@@ -189,12 +189,12 @@
 
   // ------------------------------------------------------------------ toolbox
   const TOOLS = [
-    ['pointer', 'Pointer (F9, Shift+F1)'], ['text', 'Text (F9, Shift+F4)'],
-    ['rotate', 'Rotate (Shift+F2)'], ['crop', 'Crop (Shift+F6)'],
-    ['line', 'Line (Shift+F3)'], ['cline', 'Constrained line (Shift+F3 with Shift)'],
-    ['rect', 'Rectangle (Shift+F5)'], ['rframe', 'Rectangle frame'],
-    ['ellipse', 'Ellipse (Shift+F7)'], ['eframe', 'Ellipse frame'],
-    ['polygon', 'Polygon (Shift+F8)'], ['pframe', 'Polygon frame'],
+    ['pointer', 'Pointer (F9, Shift+F1)'], ['text', 'Text (F9, Shift+Alt+F1)'],
+    ['rotate', 'Rotate (Shift+F2)'], ['crop', 'Crop (Shift+Alt+F2)'],
+    ['line', 'Line (Shift+F3)'], ['cline', 'Constrained line (Shift+Alt+F3)'],
+    ['rect', 'Rectangle (Shift+F4)'], ['rframe', 'Rectangle frame (Shift+Alt+F4)'],
+    ['ellipse', 'Ellipse (Shift+F5)'], ['eframe', 'Ellipse frame (Shift+Alt+F5)'],
+    ['polygon', 'Polygon (Shift+F6)'], ['pframe', 'Polygon frame (Shift+Alt+F6)'],
     ['hand', 'Hand (hold Space, or Alt+drag)'], ['zoom', 'Zoom (Ctrl+Space; Alt-click zooms out)'],
   ];
   function buildToolbox() {

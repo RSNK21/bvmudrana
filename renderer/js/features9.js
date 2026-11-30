@@ -13,8 +13,31 @@
   // ================================================================== What's new
   App.WHATS_NEW_PREV = App.WHATS_NEW;
   App.WHATS_NEW = {
-    version: '0.9.2',
+    version: '0.10.0',
     groups: [
+      ['The PageMaker 7 keyboard, all of it', [
+        'Every key on the PageMaker 7 shortcut card now works. Help > Keyboard Shortcuts (F1) lists them all.',
+        'Tools as in PageMaker 7: Shift+F1 to Shift+F7, and with Alt for text, crop, constrained line, the three frames and zoom.',
+        'While typing: Alt+8 bullet, Alt+G ©, Alt+R ®, Alt+- en dash, Alt+Shift+- em dash, Ctrl+Shift+N, M and T for en, em and thin spaces, Ctrl+Alt+Space fixed space, Alt+[ and Alt+] for curly quotes.',
+        'Kerning from the keyboard: Alt+Left/Right (1/100 em), Ctrl+Alt+Left/Right (1/25 em), Ctrl+Alt+K clears it. Ctrl+Home and Ctrl+End jump by sentence.',
+        'Tab hides every palette, Alt+Backspace undoes, Ctrl+Alt+V pastes exactly in place, Ctrl+Alt+A selects one layer, Ctrl+Alt+Shift+G adds a page.',
+        'Hold Shift as you choose a menu command for PageMaker\'s second meaning: Save All, Close All, Revert to the last mini-save, Mask and Group, and more. Ctrl+click a style, colour or master to edit it.',
+        'Find and Change understands PageMaker\'s caret codes: ^t, ^p, ^>, ^m, ^=, ^_, ^8, ^? and the rest.',
+      ]],
+      ['Finer type', [
+        'Type > Optical Margin Alignment: quotes, stops, commas and hyphens hang just outside the column, so the edge looks straight to the eye.',
+        'View > Baseline Grid Setup can now lock text to the grid, so lines in facing columns sit level.',
+        'File > Export > EPUB eBook: a reflowable eBook with chapters, a table of contents and the pictures.',
+      ]],
+      ['Page sizes', [
+        'Document Setup offers more than 500 sizes, from Indian Demy and Crown to envelopes, postcards and newspapers (from Print Wiki). Type part of a name to find one, and pick Tall or Wide.',
+      ]],
+      ['Opening and placing files', [
+        'Place reads Word 97-2003 (.doc), OpenDocument (.odt), Markdown and BMP pictures. Nudi and Baraha words inside them become Unicode Kannada while English stays as it is.',
+        'A damaged or unknown file now gets a plain explanation instead of a technical error, and the publication is checked and repaired before it opens.',
+        'Help > Open Log Folder and Help > Report a Problem, for when something still goes wrong.',
+        'Portable use: put a file named portable.txt beside BV Mudrana.exe and settings stay in that folder.',
+      ]],
       ['Fixed in 0.9.2', [
         'PageMaker files keep their layout: every text block now starts with exactly the text it had in PageMaker, threaded in PageMaker\u2019s own order.',
         'Tab stops from PageMaker are kept, so tables line up; right-aligned tabs work for whole running heads.',
@@ -107,6 +130,7 @@
     return { name, kind, dirty: !!t.dirty, path: t.filePath || (t.pmSource && t.pmSource.path) || (t.idSource && t.idSource.path) || '' };
   };
   App.tabCount = () => tabs.length;
+  App.curTab = () => cur;
   App.findTab = (p) => {
     if (!p) return -1;
     const n = String(p).toLowerCase();
@@ -348,7 +372,7 @@
         </header>
         <section class="st-sec">
           <h2>Start a new publication</h2>
-          <div class="st-presets">${PRESETS.map((p, i) => `<button class="st-preset" data-preset="${i}" title="${esc(p.name)}: ${p.w} × ${p.h} mm, ${p.ds ? 'facing pages' : 'single-sided'}">${pageGlyph(p.w, p.h, p.ds)}<b>${esc(p.name)}</b><span>${p.label || `${p.w} × ${p.h} mm`}</span></button>`).join('')}<button class="st-preset more" data-act="new"><svg class="st-pg" viewBox="0 0 46 64" width="46" height="64"><rect x="0.5" y="0.5" width="45" height="63" class="st-pg-d"/><path d="M23 24v16M15 32h16" class="st-pg-plus"/></svg><b>Custom…</b><span>Any size</span></button></div>
+          <div class="st-presets">${PRESETS.map((p, i) => `<button class="st-preset" data-preset="${i}" title="${esc(p.name)}: ${p.w} × ${p.h} mm, ${p.ds ? 'facing pages' : 'single-sided'}">${pageGlyph(p.w, p.h, p.ds)}<b>${esc(p.name)}</b><span>${p.label || `${p.w} × ${p.h} mm`}</span></button>`).join('')}<button class="st-preset more" data-act="new"><svg class="st-pg" viewBox="0 0 46 64" width="46" height="64"><rect x="0.5" y="0.5" width="45" height="63" class="st-pg-d"/><path d="M23 24v16M15 32h16" class="st-pg-plus"/></svg><b>More sizes…</b><span>${(BV.PRINT_WIKI_SIZES || []).length + BV.PAGE_SIZES.length} sizes or your own</span></button></div>
         </section>
         <section class="st-sec st-rec">
           <div class="st-sec-head">

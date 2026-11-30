@@ -597,7 +597,7 @@
     const def = [
       ['Start a publication', '<b>File &gt; New</b> (Ctrl+N), or <b>File &gt; Open</b> (Ctrl+O) for a PageMaker file. BV Mudrana suggests the fonts and sizes after you pick it.'],
       ['Add text', 'Choose the <b>Text tool</b> (the A in the toolbox, or F9), click inside a column and type. <b>File &gt; Place</b> (Ctrl+D) brings in a whole file.'],
-      ['Type Kannada', 'Press <b>Scroll Lock</b> or Ctrl+Alt+K for the Nudi KGP keyboard. The chip at the bottom shows which keyboard is on.'],
+      ['Type Kannada', 'Press <b>Scroll Lock</b> or Ctrl+Alt+Shift+K for the Nudi KGP keyboard. The chip at the bottom shows which keyboard is on.'],
       ['Format', 'Use the <b>Control palette</b> at the bottom, or Type &gt; Character (Ctrl+T) and Paragraph (Ctrl+M). Styles are in Ctrl+B.'],
       ['Save and share', '<b>File &gt; Save As</b> and pick PageMaker 7 (.pmd), 6.5 (.p65) or BV Mudrana (.bvm). Export a PDF with Ctrl+Alt+Shift+P.'],
     ];

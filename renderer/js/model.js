@@ -56,7 +56,7 @@
   ];
 
   BV.PARA_KEYS = ['keepNext', 'align', 'firstIndent', 'leftIndent', 'rightIndent', 'spaceBefore', 'spaceAfter', 'leading', 'breakBefore',
-    'pageBreak', 'keepTogether', 'keepWith', 'widow', 'orphan', 'toc', 'ruleAbove', 'ruleBelow', 'dropCap', 'hyphenate', 'tabs'];
+    'pageBreak', 'keepTogether', 'keepWith', 'widow', 'orphan', 'toc', 'ruleAbove', 'ruleBelow', 'dropCap', 'hyphenate', 'tabs', 'alignGrid', 'optical'];
   BV.CHAR_KEYS = ['font', 'size', 'bold', 'italic', 'underline', 'strike', 'caps', 'color', 'shift', 'track', 'width', 'pos', 'smallCaps', 'reverse', 'tint', 'outline', 'shadow'];
   // PageMaker's Type Options defaults
   BV.TYPE_OPTIONS = { smallCapsSize: 70, superSize: 58.3, superPos: 33.3, subSize: 58.3, subPos: 33.3 };

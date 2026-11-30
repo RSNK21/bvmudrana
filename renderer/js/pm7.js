@@ -1127,12 +1127,22 @@
   }
 
   // ------------------------------------------------------------------ Index
-  async function indexEntry() {
+  async function indexEntry(quick) {
     const ts = textSel();
     if (!ts) return UI.status('Click into the text where the index entry should point (or select the word to index).');
     const st = doc().stories[ts.sid];
     const [a, b] = T.order(ts.a, ts.f);
     const word = a.p === b.p ? T.paraText(st.paras[a.p]).slice(a.o, b.o).replace(/[\u00AD\uE001\uE002]/g, '').trim() : '';
+    if (quick && word) {
+      // PageMaker's Ctrl+Shift+Y: index the selected words straight away as a page reference
+      App.checkpoint();
+      const id = BV.newId(doc(), 'x');
+      doc().index[id] = { topics: [word], sort: null, type: 'page', see: '' };
+      const pos = T.insert(st, a, '\uE001', Object.assign({}, T.attrsAt(st.paras[a.p], a.o), { ix: id }));
+      App.sel = { kind: 'text', sid: st.id, a: pos, f: pos };
+      App.changed(st.id);
+      return UI.status('Index entry added: ' + word);
+    }
     const r = await UI.dialog({
       title: 'Add Index Entry',
       width: 520,
@@ -1555,6 +1565,98 @@
     const p = await native.exportFile({ defaultName: docBase() + '.html', filters: [{ name: 'HTML', extensions: ['html', 'htm'] }], data: html });
     if (p) UI.status('HTML saved: ' + p.split(/[\\/]/).pop());
   }
+  // ------------------------------------------------------------------ EPUB 3 (reflowable eBook)
+  async function exportEpub() {
+    const d = doc();
+    const stories = storyOrder();
+    if (!stories.length) return UI.status('There is no text to put in an eBook.');
+    const title0 = docBase();
+    const r = await UI.dialog({
+      title: 'Export EPUB eBook',
+      html: `<div class="row"><label for="ep-t">Title</label><input type="text" id="ep-t" value="${esc(title0)}"></div>
+        <div class="row"><label for="ep-a">Author</label><input type="text" id="ep-a" value="${esc(App.userName || '')}"></div>
+        <div class="row"><label for="ep-l">Language</label><select id="ep-l">${[['kn', 'Kannada'], ['sa', 'Sanskrit'], ['hi', 'Hindi'], ['en', 'English']].map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></div>
+        <label class="check"><input type="checkbox" id="ep-ch" checked> Start a new chapter at every heading</label>
+        <p class="note">An EPUB reflows to fit the reader's screen, so page layout is not kept: the text, its styles, headings and pictures are. Readers need a Kannada or Devanagari font, which phones and Kindle apps have.</p>`,
+    });
+    if (!r) return;
+    const res = buildEpub({ title: UI.val(r.el, 'ep-t').trim() || title0, author: UI.val(r.el, 'ep-a').trim(), lang: UI.val(r.el, 'ep-l'), split: UI.checked(r.el, 'ep-ch') });
+    const b64 = await native.makeZip(res.files);
+    const p = await native.exportFile({ defaultName: docBase() + '.epub', filters: [{ name: 'EPUB eBook', extensions: ['epub'] }], data: { base64: b64 } });
+    if (p) UI.status(`EPUB saved: ${p.split(/[\\/]/).pop()} (${res.chapters} chapter${res.chapters === 1 ? '' : 's'}${res.images ? `, ${res.images} picture${res.images === 1 ? '' : 's'}` : ''})`);
+  }
+  function buildEpub({ title, author, lang = 'kn', split = true }) {
+    const d = doc();
+    const stories = storyOrder();
+    const x = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const slug = (n) => 's-' + String(n).replace(/[^A-Za-z0-9]+/g, '-').toLowerCase();
+    const css = 'body{margin:0 4%;line-height:1.5}h1,h2,h3{line-height:1.25;page-break-after:avoid}p{margin:0 0 .4em}figure{margin:1em 0;text-align:center}img{max-width:100%}\n' +
+      Object.entries(d.styles).map(([n, st]) => `.${slug(n)}{text-align:${st.align === 'force' ? 'justify' : st.align || 'left'};${st.firstIndent ? `text-indent:${(st.firstIndent / (st.size || 12)).toFixed(2)}em;` : ''}${st.bold ? 'font-weight:bold;' : ''}${st.italic ? 'font-style:italic;' : ''}${st.size ? `font-size:${(st.size / 12).toFixed(2)}em;` : ''}}`).join('\n');
+    const runX = (rn) => {
+      let t = x(rn.t.replace(/[\u00AD\uE001\uE002]/g, '').replace(/\uE000/g, '')).replace(/\u2028/g, '<br/>').replace(/\t/g, '\u2003');
+      if (!t) return '';
+      if (rn.bold) t = `<b>${t}</b>`;
+      if (rn.italic) t = `<i>${t}</i>`;
+      if (rn.underline) t = `<u>${t}</u>`;
+      if (rn.smallCaps) t = `<span style="font-variant:small-caps">${t}</span>`;
+      if (rn.pos === 'sup') t = `<sup>${t}</sup>`; else if (rn.pos === 'sub') t = `<sub>${t}</sub>`;
+      if (rn.link && /^https?:/.test(rn.link)) t = `<a href="${x(rn.link)}">${t}</a>`;
+      return t;
+    };
+    // chapters
+    const chapters = [];
+    let cur = null;
+    const start = (name) => { cur = { name, body: '' }; chapters.push(cur); };
+    for (const st of stories) {
+      for (const p of st.paras) {
+        const plain = T.paraText(p).replace(/[\u00AD\uE000-\uE002]/g, '').trim();
+        const head = /chapter|title|^h1|heading 1|head/i.test(p.style) && plain.length < 160 ? (/heading 2|sub|h2/i.test(p.style) ? 'h2' : 'h1') : null;
+        if (!cur || (split && head === 'h1' && cur.body)) start(head ? plain : title);
+        else if (head === 'h1' && !cur.body) cur.name = plain;
+        const tag = head || 'p';
+        cur.body += `<${tag} class="${slug(p.style)}">${p.runs.map(runX).join('') || '<br/>'}</${tag}>\n`;
+      }
+    }
+    // pictures (embedded ones), in page order, at the end of the chapter that shares their page
+    const files = { mimetype: 'application/epub+zip' };
+    const manifest = [], spine = [];
+    let imgN = 0;
+    const imgs = Object.values(d.items).filter((i) => i.type === 'image' && typeof i.src === 'string' && /^data:image\/(png|jpe?g|gif|svg\+xml|webp)/.test(i.src) && !BV.isMasterRef(i.page))
+      .sort((a, b) => d.pages.findIndex((p) => p.id === a.page) - d.pages.findIndex((p) => p.id === b.page) || a.y - b.y);
+    let figs = '';
+    for (const im of imgs) {
+      const m = /^data:image\/([a-z+]+);base64,(.*)$/s.exec(im.src);
+      if (!m) continue;
+      const ext = m[1] === 'jpeg' ? 'jpg' : m[1] === 'svg+xml' ? 'svg' : m[1];
+      const nm = `images/img${++imgN}.${ext}`;
+      files['OEBPS/' + nm] = { base64: m[2] };
+      manifest.push(`<item id="img${imgN}" href="${nm}" media-type="image/${m[1] === 'jpg' ? 'jpeg' : m[1]}"/>`);
+      figs += `<figure><img src="../${nm}" alt="${x(im.name || '')}"/></figure>\n`;
+    }
+    if (figs) { if (chapters.length === 1) chapters[0].body += figs; else chapters.push({ name: 'Pictures', body: figs }); }
+    const xhtml = (t, body) => `<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${lang}" lang="${lang}"><head><meta charset="utf-8"/><title>${x(t)}</title><link rel="stylesheet" type="text/css" href="../style.css"/></head><body>\n${body}</body></html>`;
+    chapters.forEach((c, i) => {
+      const f = `text/ch${String(i + 1).padStart(3, '0')}.xhtml`;
+      files['OEBPS/' + f] = xhtml(c.name, c.body);
+      manifest.push(`<item id="ch${i + 1}" href="${f}" media-type="application/xhtml+xml"/>`);
+      spine.push(`<itemref idref="ch${i + 1}"/>`);
+    });
+    files['OEBPS/style.css'] = css;
+    files['OEBPS/nav.xhtml'] = `<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${lang}" lang="${lang}"><head><meta charset="utf-8"/><title>${x(title)}</title></head><body><nav epub:type="toc" id="toc"><h1>${x(title)}</h1><ol>\n${chapters.map((c, i) => `<li><a href="text/ch${String(i + 1).padStart(3, '0')}.xhtml">${x(c.name || 'Chapter ' + (i + 1))}</a></li>`).join('\n')}\n</ol></nav></body></html>`;
+    const uid = 'urn:uuid:' + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36));
+    const now = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+    files['OEBPS/content.opf'] = `<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid" xml:lang="${lang}">
+<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="uid">${uid}</dc:identifier><dc:title>${x(title)}</dc:title><dc:language>${lang}</dc:language>${author ? `<dc:creator>${x(author)}</dc:creator>` : ''}<meta property="dcterms:modified">${now}</meta><dc:contributor>BV Mudrana</dc:contributor></metadata>
+<manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="css" href="style.css" media-type="text/css"/>
+${manifest.join('\n')}
+</manifest>
+<spine>${spine.join('')}</spine>
+</package>`;
+    files['META-INF/container.xml'] = '<?xml version="1.0" encoding="utf-8"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>';
+    return { files, chapters: chapters.length, images: imgN };
+  }
+  App.buildEpub = buildEpub;
   async function exportTags() {
     const stories = App.selectedStories();
     const list = stories.length ? stories : storyOrder();
@@ -1807,7 +1909,7 @@
       case 'spelling': return spelling();
       case 'book': return book();
       case 'exportBook': return exportBookPdf();
-      case 'indexEntry': return indexEntry();
+      case 'indexEntry': return indexEntry(arg === 'quick');
       case 'showIndex': return showIndex();
       case 'createIndex': return createIndex();
       case 'defineColors': return defineColors();
@@ -1818,6 +1920,7 @@
       case 'prefsLayout': return prefsLayout();
       case 'exportGraphic': return exportGraphic();
       case 'exportHtml': return exportHtml();
+      case 'exportEpub': return exportEpub();
       case 'exportTags': return exportTags();
       case 'toggleSnapRulers': App.snapRulers = !App.snapRulers; UI.status(App.snapRulers ? 'Snap to rulers on: objects snap to ruler tick marks.' : 'Snap to rulers off.'); return syncState();
       case 'toggleZeroLock': App.zeroLock = !App.zeroLock; UI.status(App.zeroLock ? 'Zero point locked.' : 'Zero point unlocked: drag from the ruler corner to move it, double-click the corner to reset.'); return syncState();

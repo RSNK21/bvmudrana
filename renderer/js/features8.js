@@ -203,8 +203,27 @@
 
   // ================================================================== Find and Change
   const WORD = '[\\p{L}\\p{M}\\p{N}_]';
+  // PageMaker's caret codes (^t tab, ^> en space, ^8 bullet ...) in Find what and Change to
+  const CARET = { '^': '^', r: '\u00AE', 2: '\u00A9', 6: '\u00A7', 7: '\u00B6', 8: '\u2022', '{': '\u201C', '}': '\u201D', '[': '\u2018', ']': '\u2019',
+    t: '\t', '<': '\u2009', '>': '\u2002', m: '\u2003', s: '\u00A0', '-': '\u00AD', '~': '\u2011', '=': '\u2013', _: '\u2014', '/': '\u2044', n: '\u2028', 3: '\uE000' };
+  const CARET_RE = { '?': '[^\\n]', w: '[\\s\\u00A0\\u2002\\u2003\\u2009]+', p: '$', 9: '\\d', $: '\\p{L}' };
+  const reEsc = (t) => t.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&');
+  function caretFind(f) {
+    let out = '';
+    for (let i = 0; i < f.length; i++) {
+      const ch = f[i], nx = f[i + 1];
+      if (ch === '^' && nx !== undefined) {
+        const k = nx.toLowerCase();
+        if (CARET_RE[k] !== undefined) { out += CARET_RE[k]; i++; continue; }
+        if (CARET[nx] !== undefined || CARET[k] !== undefined) { out += reEsc(CARET[nx] ?? CARET[k]); i++; continue; }
+      }
+      out += reEsc(ch);
+    }
+    return out;
+  }
+  const caretChange = (c) => String(c || '').replace(/\^(.)/g, (m, k) => { const v = CARET[k] ?? CARET[k.toLowerCase()]; return v === undefined ? m : v; });
   function buildRegex(f, o) {
-    let src = o.regex ? f : f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    let src = o.regex ? f : caretFind(f);
     if (o.word) src = `(?<!${WORD})(?:${src})(?!${WORD})`;
     return new RegExp(src, 'gu' + (o.matchCase ? '' : 'i'));
   }
@@ -227,6 +246,7 @@
     T.normalize(para);
   }
   function expand(text, m, rep, regex) {
+    rep = caretChange(rep);
     if (!regex) return rep;
     return rep.replace(/\$(\d|&)/g, (_, k) => (k === '&' ? m[0] : m[+k] || ''));
   }
@@ -245,7 +265,7 @@
         <div class="fc-opts"><label class="check"><input type="checkbox" id="fc-case" ${o.matchCase ? 'checked' : ''}> Match case</label>
         <label class="check"><input type="checkbox" id="fc-word" ${o.word ? 'checked' : ''}> Whole word</label>
         <label class="check"><input type="checkbox" id="fc-re" ${o.regex ? 'checked' : ''}> Regular expression</label></div>
-        <p class="note" id="fc-msg">Regular expressions: <code>\\d</code> digit, <code>\\s</code> space, <code>.</code> any letter, <code>( )</code> a group used as <code>$1</code> in Change to. Example: find <code>\\s+([,.;:])</code>, change to <code>$1</code> removes spaces before punctuation.</p>`,
+        <p class="note" id="fc-msg">Regular expressions: <code>\\d</code> digit, <code>\\s</code> space, <code>.</code> any letter, <code>( )</code> a group used as <code>$1</code> in Change to. Example: find <code>\\s+([,.;:])</code>, change to <code>$1</code> removes spaces before punctuation.<br>PageMaker codes work too: <code>^t</code> tab, <code>^p</code> paragraph end, <code>^n</code> line break, <code>^></code> en space, <code>^m</code> em space, <code>^<</code> thin space, <code>^s</code> fixed space, <code>^=</code> en dash, <code>^_</code> em dash, <code>^8</code> bullet, <code>^?</code> any character, <code>^w</code> any space, <code>^3</code> page number, <code>^^</code> caret.</p>`,
       buttons: [{ label: 'Find Next', value: 'find', primary: true }, { label: 'Change', value: 'one' }, { label: 'Change All', value: 'all' }, { label: 'Count', value: 'count' }, { label: 'Close', value: null }],
       validate: (el) => { try { buildRegex(UI.val(el, 'fc-f') || 'x', { regex: UI.checked(el, 'fc-re') }); return null; } catch (e) { return 'This regular expression is not valid: ' + e.message; } },
     });
@@ -649,5 +669,5 @@
   }
   App.prefsUser = askName;
   init();
-  App.f8 = { reflowStory, reflowAll, buildRegex, replaceInPara, fontsUsed, possessive };
+  App.f8 = { caretChange, reflowStory, reflowAll, buildRegex, replaceInPara, fontsUsed, possessive };
 })();

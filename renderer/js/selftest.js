@@ -1003,6 +1003,62 @@
     ok(App.showGuides, 'Preview mode off restores guides');
   }
 
+
+  // every file in BV_IMP, opened or placed the way a user does it; records errors, alerts and time
+  async function impTest(out) {
+    const files = (new URLSearchParams(location.search).get('imp') || '').split('|').filter(Boolean);
+    const errs = [];
+    const onErr = (e) => errs.push('error: ' + (e.message || e) + (e.filename ? ' @' + e.filename.split('/').pop() + ':' + e.lineno : ''));
+    const onRej = (e) => errs.push('rejection: ' + String((e.reason && (e.reason.stack || e.reason.message)) || e.reason).split('\n').slice(0, 2).join(' | '));
+    window.addEventListener('error', onErr); window.addEventListener('unhandledrejection', onRej);
+    const ce = console.error; console.error = (...a) => { errs.push('console: ' + a.map(String).join(' ').slice(0, 300)); ce.apply(console, a); };
+    const seen = [];
+    const clicker = setInterval(() => {
+      const d = [...document.querySelectorAll('#modal-root .dlg')].pop();
+      if (!d || d.dataset.auto) return;
+      d.dataset.auto = '1';
+      const title = (d.querySelector('.dhead, h2, .title') || {}).textContent || '';
+      const body = (d.querySelector('.dbody') || d).textContent.replace(/\s+/g, ' ').trim();
+      seen.push(title.trim() + ' :: ' + body.slice(0, 160));
+      setTimeout(() => { const b = d.querySelector('.dfoot .btn.primary') || d.querySelector('.dfoot .btn'); b && b.click(); }, 120);
+    }, 100);
+    document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); App.closeMenus && App.closeMenus();
+    const OPEN = /\.(pmd|pmt|p65|t65|pm6|pt6|pm5|pt5|pm4|bvm|bvt|idml|indd|indt|inx|idms)$/i;
+    for (const p of files) {
+      const name = p.split('/').pop();
+      errs.length = 0; seen.length = 0;
+      const t0 = performance.now();
+      let res = '';
+      try {
+        if (OPEN.test(name)) {
+          const data = await native.openPath(p);
+          if (!data) res = 'nothing returned';
+          else if (data.error) res = 'open error: ' + data.error;
+          await Promise.race([App.openContent(data), wait(120000).then(() => { throw new Error('timeout after 120 s'); })]);
+          res = res || `${App.doc.pages.length} pages, ${Object.keys(App.doc.stories).length} stories, ${Object.keys(App.doc.items).length} items`;
+        } else {
+          App.wantNewTab = true; App.setDoc(BV.newDocument({ pageCount: 1 }), null);
+          await Promise.race([App.command('place', { path: p }), wait(60000).then(() => { throw new Error('timeout after 60 s'); })]);
+          await wait(400);
+          if (App.loaded) { App.renderNow ? App.renderNow() : App.render(); await wait(100); const pl = App.placements[0]; App.placeLoadedAt(pl.x0 + 60, 80); }
+          const items = Object.values(App.doc.items);
+          const st = Object.values(App.doc.stories).filter((s) => s.frames.length);
+          res = `${items.length} items` + (st.length ? `, ${st.reduce((a, s) => a + s.paras.length, 0)} paragraphs: ` + st.map((s) => s.paras.slice(0, 3).map((pp) => T.paraText(pp).slice(0, 30)).join(' / ')).join(' ; ') : '');
+        }
+      } catch (e) { res = 'THREW ' + (e.stack || e).toString().split('\n').slice(0, 3).join(' | '); }
+      await wait(300);
+      const ms = Math.round(performance.now() - t0);
+      const bad = /THREW|error/i.test(res) || errs.length;
+      ok(!bad, `import ${name}: ${res} (${ms} ms)`);
+      if (seen.length) log.push('     dialogs: ' + seen.join(' || '));
+      if (errs.length) log.push('     errors: ' + [...new Set(errs)].slice(0, 6).join(' || '));
+      try { App.view.fit = true; App.fitZoom(); App.sel = { kind: 'none' }; App.render(); await wait(300); await native.capture(`${out}/imp-${name.replace(/\W/g, '_')}.png`); } catch (_) {}
+      // tabs are left open: closing one could ask about saving
+    }
+    clearInterval(clicker);
+    console.error = ce;
+  }
+
   async function pmTest(out) {
     const dir = new URLSearchParams(location.search).get('pm');
     if (!dir) return;
@@ -1086,6 +1142,109 @@
     }
   }
 
+  // ------------------------------------------------------------------ 0.10: PageMaker 7 keys, caret codes, sizes, optical margins, grid, EPUB
+  async function v10Test(out) {
+    App.closeMenus && App.closeMenus();
+    const T = BV.Text;
+    const d = BV.newDocument({ pageCount: 2 });
+    App.setDoc(d, null);
+    await wait(150);
+    const col = BV.pageColumns(d, d.pages[0].id)[0];
+    const st = BV.newStory(d, 'Body text');
+    st.paras = [{ style: 'Body text', runs: [{ t: 'First sentence here. Second one follows. Third.' }] }, { style: 'Body text', runs: [{ t: 'Next para.' }] }];
+    const fr = BV.newItem(d, 'text', d.pages[0].id, col.x, col.y, col.w, 200, { storyId: st.id, stroke: 'none', strokeWidth: 0 });
+    st.frames.push(fr.id);
+    App.markAll(); App.render();
+    // typing keys
+    App.setTool('text');
+    App.sel = { kind: 'text', sid: st.id, a: { p: 0, o: 25 }, f: { p: 0, o: 25 } };
+    App.render(); App.focusIME && App.focusIME();
+    const key = (code, key, mods = {}) => { const e = new KeyboardEvent('keydown', Object.assign({ code, key, bubbles: true, cancelable: true }, mods)); document.getElementById('ime').dispatchEvent(e); return e; };
+    key('Home', 'Home', { ctrlKey: true });
+    ok(App.sel.f.o === 21, 'Ctrl+Home goes to the start of the sentence: ' + App.sel.f.o);
+    key('End', 'End', { ctrlKey: true });
+    ok(App.sel.f.o === 40, 'Ctrl+End goes to the end of the sentence: ' + App.sel.f.o);
+    key('End', 'End', { ctrlKey: true, altKey: true });
+    ok(App.sel.f.p === 1 && App.sel.f.o === 10, 'Ctrl+Alt+End goes to the end of the story');
+    App.sel = { kind: 'text', sid: st.id, a: { p: 1, o: 0 }, f: { p: 1, o: 0 } };
+    App.render(); App.focusIME && App.focusIME();
+    key('Digit8', '8', { altKey: true }); key('KeyN', 'N', { ctrlKey: true, shiftKey: true }); key('Minus', '-', { altKey: true, shiftKey: true }); key('KeyG', 'g', { altKey: true }); key('BracketLeft', '{', { altKey: true, shiftKey: true });
+    ok(T.paraText(st.paras[1]).startsWith('• —©“'), 'Alt+8, Ctrl+Shift+N, Alt+Shift+-, Alt+G, Alt+Shift+[ insert • en-space — © “: ' + JSON.stringify(T.paraText(st.paras[1]).slice(0, 5)));
+    App.sel = { kind: 'text', sid: st.id, a: { p: 1, o: 6 }, f: { p: 1, o: 6 } };
+    key('ArrowRight', 'ArrowRight', { altKey: true }); key('ArrowRight', 'ArrowRight', { altKey: true, ctrlKey: true });
+    const tr = st.paras[1].runs.find((r) => r.track);
+    ok(tr && Math.abs(tr.track - 0.05) < 1e-6, 'Alt+Right and Ctrl+Alt+Right kern 1/100 and 1/25 em: ' + (tr && tr.track));
+    App.sel = { kind: 'text', sid: st.id, a: { p: 1, o: 0 }, f: { p: 1, o: 12 } };
+    key('KeyK', 'k', { ctrlKey: true, altKey: true });
+    await wait(50);
+    ok(!st.paras[1].runs.some((r) => r.track), 'Ctrl+Alt+K clears manual kerning');
+    // layout keys
+    App.leaveText(); App.setTool('pointer'); App.sel = { kind: 'none' }; document.activeElement && document.activeElement.blur && document.activeElement.blur();
+    const wk = (code, key, mods = {}) => window.dispatchEvent(new KeyboardEvent('keydown', Object.assign({ code, key, bubbles: true, cancelable: true }, mods)));
+    wk('F4', 'F4', { shiftKey: true, altKey: true });
+    ok(App.tool === 'rframe', 'Shift+Alt+F4 picks the rectangle frame tool: ' + App.tool);
+    wk('F7', 'F7', { shiftKey: true });
+    ok(App.tool === 'hand', 'Shift+F7 picks the hand: ' + App.tool);
+    wk('F1', 'F1', { shiftKey: true });
+    const shown = [...document.querySelectorAll('.fpanel')].filter((e) => !e.hidden).length;
+    wk('Tab', 'Tab');
+    const hid = [...document.querySelectorAll('.fpanel')].filter((e) => !e.hidden).length;
+    wk('Tab', 'Tab');
+    ok(shown > 0 && hid === 0 && [...document.querySelectorAll('.fpanel')].filter((e) => !e.hidden).length === shown, `Tab hides all ${shown} palettes and brings them back`);
+    const np = d.pages.length;
+    wk('KeyG', 'G', { ctrlKey: true, altKey: true, shiftKey: true });
+    ok(d.pages.length === np + 1, 'Ctrl+Alt+Shift+G inserts a page');
+    // Find and Change caret codes
+    const re = App.f8.buildRegex('a^tb^>c^=d^p', {});
+    ok(re.test('a\tb c–d') && App.f8.caretChange('x^_y^8^^') === 'x—y•^', 'Find/Change caret codes: ^t ^> ^= ^p, ^_ ^8 ^^');
+    ok(App.f8.buildRegex('^w', {}).test('a  b') && !App.f8.buildRegex('a^?c', {}).test('ac') && App.f8.buildRegex('a^?c', {}).test('abc'), '^w any space, ^? any character');
+    // print.wiki sizes
+    ok(BV.PRINT_WIKI_SIZES.length > 400 && BV.findPageSize(215.9, 279.4) === 'Letter' && BV.findPageSize(297, 210) === 'A4' && BV.findPageSize(138, 216).startsWith('Demy Octavo'), `${BV.PRINT_WIKI_SIZES.length} Print Wiki sizes; Letter, A4 (wide) and Demy Octavo are named`);
+    App.command('docSetup');
+    await wait(300);
+    const dlg = document.querySelector('#modal-root .dlg');
+    const find = dlg && dlg.querySelector('#ds-find');
+    if (find) { find.value = 'indian legal'; find.dispatchEvent(new Event('input')); }
+    const wv = dlg && parseFloat(dlg.querySelector('#ds-w').value), hv = dlg && parseFloat(dlg.querySelector('#ds-h').value);
+    ok(find && dlg.querySelector('#ds-size').value.startsWith('w') && Math.abs(BV.toPt(hv, dlg.querySelector('#ds-u').value) / BV.UNITS.mm - 356) < 0.6 && wv > 0, 'Document Setup finds “Indian Legal” and fills 216 × 356 mm');
+    await native.capture(out + '/v10-docsetup.png');
+    const cancel = dlg && [...dlg.querySelectorAll('button')].find((b) => /cancel/i.test(b.textContent));
+    if (cancel) cancel.click();
+    await wait(150);
+    // optical margin alignment
+    const st2 = BV.newStory(d, 'Body text');
+    st2.paras = [{ style: 'Body text', runs: [{ t: '“Quoted words begin this paragraph and it runs on long enough to wrap over several lines, ending lines with stops, commas, and hyphens.”' }] }];
+    const f2 = BV.newItem(d, 'text', d.pages[1].id, col.x, col.y, col.w, 200, { storyId: st2.id, stroke: 'none', strokeWidth: 0 });
+    st2.frames.push(f2.id);
+    App.markAll();
+    const x0 = App.layoutFor(st2).lines[0].x0;
+    d.setup.optical = true; App.markAll();
+    const x1 = App.layoutFor(st2).lines[0].x0;
+    ok(x1 < x0 - 1, `optical margin alignment hangs the opening quote: line starts at ${x0.toFixed(2)} → ${x1.toFixed(2)} pt`);
+    d.setup.optical = false;
+    // baseline grid
+    d.setup.baselineGrid = { on: true, inc: 13, start: d.setup.margins.top };
+    App.markAll();
+    const L2 = App.layoutFor(st2);
+    const offGrid = L2.lines.filter((l) => { const v = (f2.y + l.base - d.setup.margins.top) / 13; return Math.abs(v - Math.round(v)) > 0.01; });
+    ok(L2.lines.length > 1 && !offGrid.length, `baseline grid: all ${L2.lines.length} baselines sit on the 13 pt grid`);
+    d.setup.baselineGrid = null; App.markAll(); App.render();
+    // EPUB
+    const ep = App.buildEpub({ title: 'Test book', author: 'BV', lang: 'kn' });
+    const z = await native.makeZip(ep.files);
+    const raw = atob(z.slice(0, 200));
+    ok(ep.files['OEBPS/content.opf'].includes('<dc:title>Test book</dc:title>') && ep.files['OEBPS/nav.xhtml'] && ep.chapters >= 1 && raw.startsWith('PK') && raw.slice(30, 38) === 'mimetype' && raw.includes('application/epub+zip'), `EPUB export: ${Object.keys(ep.files).length} files, ${ep.chapters} chapter(s), mimetype stored first`);
+    // the shortcut card
+    App.command('shortcuts');
+    await wait(250);
+    const sc = document.querySelector('#modal-root .dlg');
+    ok(sc && /Special characters/.test(sc.textContent) && /Shift\+Alt\+F4/.test(sc.textContent) && /\^t/.test(sc.textContent), 'Help > Keyboard Shortcuts lists the PageMaker 7 card');
+    await native.capture(out + '/v10-shortcuts.png');
+    const cl = sc && [...sc.querySelectorAll('button')].find((b) => /close/i.test(b.textContent));
+    if (cl) cl.click();
+    await wait(100);
+  }
+
   App.selfTest = async function () {
     const out = new URLSearchParams(location.search).get('out');
     try {
@@ -1099,7 +1258,7 @@
       if (mb) { mb.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); await wait(300); const sub = [...document.querySelectorAll('.menu-pop .mi')].find((m) => /T&?ype Style|Type Style/.test(m.textContent)); if (sub) sub.dispatchEvent(new MouseEvent('mousemove', { bubbles: true })); await wait(450); await native.capture(out + '/00b-menu.png'); document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); }
       ok(document.querySelectorAll('#menubar .mb-item').length === 9, 'in-window menu bar with 9 PageMaker menus');
       const only = new URLSearchParams(location.search).get('only');
-      if (only) { for (const t of only.split(',')) await ({ pm: pmTest, praja: prajaTest, modes: modesTest, v5: v5Test, v9: v9Test, pm5: pm5Test, shots: shotsTest, new: typeof newTest === 'function' ? newTest : async () => {} })[t](out); throw new Error('only: ' + only + ' done'); }
+      if (only) { for (const t of only.split(',')) await ({ pm: pmTest, praja: prajaTest, modes: modesTest, v5: v5Test, v9: v9Test, pm5: pm5Test, shots: shotsTest, imp: impTest, v10: v10Test, new: typeof newTest === 'function' ? newTest : async () => {} })[t](out); throw new Error('only: ' + only + ' done'); }
       const doc = BV.newDocument({ pageCount: 1 });
       App.setDoc(doc, null);
       await wait(200);
@@ -1213,6 +1372,7 @@
       await prajaTest(out);
       await newTest(out);
       await v9Test(out);
+      await v10Test(out);
       await pmTest(out);
     } catch (e) {
       log.push('ERROR ' + (e.stack || e));

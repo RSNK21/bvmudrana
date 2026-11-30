@@ -7,6 +7,33 @@ const fontscan = require('./fontscan');
 const pmsave = require('./pmsave');
 const indesign = require('./indesign');
 
+// Portable mode (as in DesignCraft): a file named portable.txt next to BV Mudrana.exe keeps settings,
+// logs and recovered work in a "BVMudranaData" folder beside it instead of the user's AppData.
+try {
+  const exeDir = path.dirname(process.execPath);
+  if (fs.existsSync(path.join(exeDir, 'portable.txt'))) {
+    const dataDir = path.join(exeDir, 'BVMudranaData');
+    fs.mkdirSync(dataDir, { recursive: true });
+    fs.accessSync(dataDir, fs.constants.W_OK);
+    app.setPath('userData', dataDir);
+  }
+} catch (_) { /* not writable (e.g. inside Program Files): use the normal folders */ }
+
+// ---------------------------------------------------------------- log file (Help > Open Log Folder)
+// What went wrong while opening or placing a file is written here, so it can be sent with a bug report.
+const logDir = () => path.join(app.getPath('userData'), 'logs');
+const logFile = () => path.join(logDir(), 'bv-mudrana.log');
+function logLine(level, msg) {
+  try {
+    fs.mkdirSync(logDir(), { recursive: true });
+    const f = logFile();
+    try { if (fs.statSync(f).size > 4 * 1024 * 1024) fs.renameSync(f, path.join(logDir(), 'bv-mudrana.1.log')); } catch (_) {}
+    fs.appendFileSync(f, `${new Date().toISOString()} ${level} ${String(msg).replace(/\r?\n/g, '\n    ')}\n`);
+  } catch (_) {}
+}
+process.on('uncaughtException', (e) => logLine('ERROR', 'main: ' + (e && e.stack || e)));
+process.on('unhandledRejection', (e) => logLine('ERROR', 'main (promise): ' + (e && e.stack || e)));
+
 let win = null;
 let dirty = false;
 const PM_EXT = ['pmd', 'pm7', 'p65', 'pm6', 'pt6', 't65', 'pmt', 'pm5', 'pt5', 'pm4', 'pt4'];
@@ -57,6 +84,7 @@ function buildMenu() {
     { label: '&Export', submenu: [
       c('Adobe &PDF…', 'CmdOrCtrl+Alt+Shift+P', 'exportPdf'),
       c('&HTML…', undefined, 'exportHtml'),
+      c('&EPUB eBook…', undefined, 'exportEpub'),
       sep,
       c('&Graphic…', undefined, 'exportGraphic'),
       c('&Text…', undefined, 'exportText'),
@@ -177,7 +205,7 @@ function buildMenu() {
     c('&Define Styles…', 'CmdOrCtrl+3', 'defineStyles'),
     c('C&haracter Styles…', 'CmdOrCtrl+Shift+3', 'charStyles'),
     sep,
-    c('Insert G&lyph…', 'CmdOrCtrl+Alt+Shift+G', 'showGlyphs'),
+    c('Insert G&lyph…', 'Alt+Shift+F11', 'showGlyphs'),
     c('Insert Sample Te&xt…', undefined, 'sampleText'),
     sep,
     c('Insert Page &Number Marker', 'CmdOrCtrl+Alt+P', 'pageMarker'),
@@ -209,6 +237,7 @@ function buildMenu() {
       c('Division ÷', undefined, 'char:00F7'),
     ] },
     chk('Use T&ypographer\'s Quotes', undefined, 'smartQuotes', 'smartQuotes'),
+    chk('O&ptical Margin Alignment', undefined, 'toggleOptical', 'optical'),
     { label: 'Insert &White Space', submenu: [c('Non-Breaking Space', undefined, 'char:00A0'), c('Thin Space', undefined, 'char:2009'), c('En Space', undefined, 'char:2002'), c('Hair Space', undefined, 'char:200A'), c('Figure Space', undefined, 'char:2007')] },
     { label: 'Insert Fiel&d', submenu: [
       c('&Date (dd-mm-yyyy)', undefined, 'field:date'), c('Date in &Words', undefined, 'field:dateLong'), c('Date in &Kannada', undefined, 'field:dateKn'), c('&Time', undefined, 'field:time'), sep,
@@ -316,7 +345,7 @@ function buildMenu() {
     c('Insert Stick&y Note', undefined, 'stickyNote'),
     c('Read &Aloud (start / stop)', undefined, 'readAloud'),
     { label: '&Keyboard', submenu: [
-      c('Switch Keyboard On / Off', 'CmdOrCtrl+Alt+K', 'toggleKeyboard', { registerAccelerator: false }),
+      c('Switch Keyboard On / Off', 'CmdOrCtrl+Alt+Shift+K', 'toggleKeyboard', { registerAccelerator: false }),
       sep,
       c('&English', undefined, 'kbd:off'),
       c('&Kannada: Nudi / KGP layout', undefined, 'kbd:kgp'),
@@ -409,6 +438,9 @@ function buildMenu() {
     c('&Quick Start: Your First Page', undefined, 'quickStart'),
     c('&Keyboard Shortcuts', 'F1', 'shortcuts'),
     c('&Start Screen', undefined, 'welcome'),
+    sep,
+    c('Open &Log Folder', undefined, 'openLogFolder'),
+    c('&Report a Problem…', undefined, 'reportProblem'),
     { label: 'Developer Tools', accelerator: 'F12', click: () => win && win.webContents.toggleDevTools(), _cmd: 'role:devtools' },
     sep,
     c('&About BV Mudrana…', undefined, 'about'),
@@ -456,7 +488,7 @@ function createWindow() {
     icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, spellcheck: true },
   });
-  const q = process.env.BV_SELFTEST ? { query: { selftest: '1', out: process.env.BV_SELFTEST, pm: process.env.BV_PMDIR || '', only: process.env.BV_ONLY || '', idml: process.env.BV_IDML || '', notabs: process.env.BV_NOTABS || '' } } : {};
+  const q = process.env.BV_SELFTEST ? { query: { selftest: '1', out: process.env.BV_SELFTEST, pm: process.env.BV_PMDIR || '', only: process.env.BV_ONLY || '', idml: process.env.BV_IDML || '', notabs: process.env.BV_NOTABS || '', imp: process.env.BV_IMP ? fs.readdirSync(process.env.BV_IMP).sort().map((f) => path.join(process.env.BV_IMP, f)).join('|') : '' } } : {};
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'), q);
   win.once('ready-to-show', () => { win.maximize(); win.show(); });
   if (process.env.BV_SELFTEST) win.webContents.on('console-message', (e) => console.log('[R]', e.message || e));
@@ -500,6 +532,17 @@ function decodeImage(shape) {
   } catch (e) { /* undecodable image: placeholder */ }
   return null;
 }
+// a plain explanation instead of a JavaScript error when a file cannot be read
+function friendlyReadError(e, buf, ext) {
+  const m = String((e && e.message) || e);
+  const cfb = buf.length >= 8 && buf.readUInt32LE(0) === 0xe011cfd0;
+  const pmMark = buf.length >= 8 && (buf.readUInt16LE(6) === 0x99ff || buf.readUInt16LE(6) === 0xff99);
+  if (!buf.length) return 'The file is empty (0 bytes). It was probably not saved or copied completely. Look for another copy of it, or a PageMaker backup (a file of the same name in the same folder).';
+  if (!cfb && !pmMark) return `This is not a PageMaker publication, or it is damaged beyond reading: it does not start the way PageMaker files do (it is ${buf.length.toLocaleString()} bytes long). If it opens in PageMaker, use File > Save As there to save a fresh copy, then open that copy here.`;
+  if (/outside buffer|out of range|must be an instance of Buffer|Unsupported|undefined|Cannot read/i.test(m)) return `This PageMaker file looks damaged or incomplete: the data stops before the end of the publication (often a copy that did not finish, a broken pen drive, or an e-mail attachment that was cut short). BV Mudrana could not read it.\n\nIf PageMaker 7 is on this computer, open the file there, use File > Save As to save a fresh copy, and open that copy here.`;
+  if (/no PageMaker data/.test(m)) return 'This file is an Office-type container without PageMaker data in it (it may be a Word or Excel file with the wrong extension).';
+  return `BV Mudrana could not read this file: ${m}`;
+}
 function readAny(p) {
   const ext = path.extname(p).slice(1).toLowerCase();
   const head = Buffer.alloc(4);
@@ -507,12 +550,16 @@ function readAny(p) {
   if (ID_EXT.includes(ext)) return readInDesign(p, ext);
   if (PM_EXT.includes(ext) || (ext !== 'bvm' && ext !== 'bvt' && head.readUInt32LE(0) === 0xe011cfd0)) {
     let pm;
-    try { pm = require('./pmimport').parse(fs.readFileSync(p)); }
+    const buf = fs.readFileSync(p);
+    const t0 = Date.now();
+    try { pm = require('./pmimport').parse(buf); }
     catch (e) {
-      // PageMaker 4 and 5 use an older file layout: PageMaker 7 converts them
-      if (PM_OLD.includes(ext) || /Not a PageMaker 6\/7/.test(e.message)) return { path: p, kind: 'pmold', name: path.basename(p), reason: e.message };
-      throw e;
+      logLine('ERROR', `open ${p} (${buf.length} bytes): ${e && e.stack || e}`);
+      // PageMaker 4 (and 5 files this reader cannot follow) use an older layout: PageMaker 7 converts them
+      if (PM_OLD.includes(ext) && /Not a PageMaker 6\/7|outside buffer|out of range/i.test(e.message)) return { path: p, kind: 'pmold', name: path.basename(p), reason: e.message };
+      throw new Error(friendlyReadError(e, buf, ext));
     }
+    logLine('INFO', `opened ${p}: ${pm.format} v${pm.version}, ${pm.spreads.length} pages, ${Object.keys(pm.stories).length} stories, ${Date.now() - t0} ms`);
     const fix = (sh) => { if (sh.kind === 'bitmap' || sh.kind === 'metafile') { sh.src = decodeImage(sh); delete sh.data; } };
     pm.spreads.forEach((s) => s.shapes.forEach(fix));
     pm.masters.forEach((m) => m.shapes.forEach(fix));
@@ -522,7 +569,15 @@ function readAny(p) {
 }
 // InDesign: IDML is read here; INDD, INDT, INX and IDMS need InDesign to turn them into IDML first
 function readInDesign(p, ext) {
-  if (ext === 'idml') { const r = indesign.readIdml(p, decodeImage); return { path: p, kind: 'idml', name: path.basename(p), xml: r.xml, links: r.links }; }
+  if (ext === 'idml') {
+    let r;
+    try { r = indesign.readIdml(p, decodeImage); }
+    catch (e) {
+      logLine('ERROR', `open ${p}: ${e && e.stack || e}`);
+      throw new Error(/zip|compression|signature|end of central/i.test(String(e.message)) ? 'This InDesign file (IDML) is damaged or incomplete: it is a zip archive that cannot be unpacked. Export it again from InDesign (File > Save As > InDesign CS4 or later (IDML)).' : 'BV Mudrana could not read this InDesign file: ' + e.message);
+    }
+    return { path: p, kind: 'idml', name: path.basename(p), xml: r.xml, links: r.links };
+  }
   return { path: p, kind: 'indd', name: path.basename(p), ext };
 }
 function openPath(p) {
@@ -530,7 +585,7 @@ function openPath(p) {
     const data = readAny(p);
     win.webContents.send('open-file', data);
     addRecent(p);
-  } catch (err) { dialog.showErrorBox('Could not open file', String(err.message || err)); }
+  } catch (err) { logLine('ERROR', 'open ' + p + ': ' + (err.stack || err)); dialog.showErrorBox('Could not open file', String(err.message || err)); }
 }
 
 // ---------------------------------------------------------------- IPC
@@ -607,6 +662,18 @@ ipcMain.handle('dialog:save', async (_e, { content, filePath, saveAs, defaultNam
   return p;
 });
 // generic "save a file" for exports: data is a string (utf8) or {base64}
+// build a zip (EPUB) from {path: text | {base64}}; 'mimetype' is stored first and uncompressed, as EPUB requires
+ipcMain.handle('zip:make', async (_e, files) => {
+  const JSZip = require('jszip');
+  const zip = new JSZip();
+  if (files.mimetype !== undefined) zip.file('mimetype', files.mimetype, { compression: 'STORE' });
+  for (const [k, v] of Object.entries(files)) {
+    if (k === 'mimetype') continue;
+    if (v && typeof v === 'object' && v.base64 !== undefined) zip.file(k, v.base64, { base64: true });
+    else zip.file(k, String(v));
+  }
+  return zip.generateAsync({ type: 'base64', compression: 'DEFLATE', mimeType: 'application/epub+zip' });
+});
 ipcMain.handle('dialog:exportFile', async (_e, { defaultName, filters, data, bom }) => {
   const r = await dialog.showSaveDialog(win, { defaultPath: defaultName, filters });
   if (r.canceled || !r.filePath) return null;
@@ -651,8 +718,8 @@ ipcMain.handle('dialog:place', async (_e, opts = {}) => {
     const r = await dialog.showOpenDialog(win, {
       title: 'Place',
       filters: [
-        { name: 'Text and images', extensions: ['txt', 'md', 'docx', 'rtf', 'htm', 'html', 'csv', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'tif', 'tiff', 'bmp'] },
-        { name: 'Text', extensions: ['txt', 'md', 'docx', 'rtf', 'htm', 'html'] },
+        { name: 'Text and images', extensions: ['txt', 'md', 'docx', 'doc', 'odt', 'rtf', 'htm', 'html', 'csv', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'tif', 'tiff', 'bmp'] },
+        { name: 'Text', extensions: ['txt', 'md', 'docx', 'doc', 'odt', 'rtf', 'htm', 'html'] },
         { name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'tif', 'tiff', 'bmp'] },
       ],
       properties: ['openFile'],
@@ -660,9 +727,21 @@ ipcMain.handle('dialog:place', async (_e, opts = {}) => {
     if (r.canceled || !r.filePaths[0]) return null;
     p = r.filePaths[0];
   }
+  try { return await placeFile(p); }
+  catch (e) { logLine('ERROR', 'place ' + p + ': ' + (e.stack || e)); return { error: placeError(e, p) }; }
+});
+function placeError(e, p) {
+  const m = String((e && e.message) || e);
+  if (/ENOENT/.test(m)) return 'The file was not found: ' + p;
+  if (/EBUSY|EPERM|EACCES/.test(m)) return 'The file is open in another program or cannot be read. Close it there and try again.';
+  if (/zip|central directory|signature/i.test(m)) return `“${path.basename(p)}” is damaged or is not really a ${path.extname(p).slice(1).toUpperCase()} file (it cannot be unpacked). Open it in Word and save it again.`;
+  return `BV Mudrana could not read “${path.basename(p)}”: ${m}`;
+}
+async function placeFile(p) {
   const ext = path.extname(p).slice(1).toLowerCase();
   const name = path.basename(p);
   const stat = fs.statSync(p);
+  if (!stat.size) throw new Error('The file is empty (0 bytes).');
   const link = { path: p, mtime: stat.mtimeMs, size: stat.size };
   if (ext === 'docx') {
     const mammoth = require('mammoth');
@@ -673,7 +752,8 @@ ipcMain.handle('dialog:place', async (_e, opts = {}) => {
   }
   if (ext === 'htm' || ext === 'html') return { kind: 'docx', name, html: fs.readFileSync(p, 'utf8').replace(/^[\s\S]*<body[^>]*>|<\/body>[\s\S]*$/gi, ''), link };
   if (ext === 'rtf') return { kind: 'rtf', name, rtf: fs.readFileSync(p, 'latin1'), link };
-  if (['txt', 'md', 'csv'].includes(ext)) {
+  if (ext === 'md' || ext === 'markdown') return { kind: 'docx', name, html: mdToHtml(fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, '')), link };
+  if (['txt', 'csv'].includes(ext)) {
     const buf = fs.readFileSync(p);
     let text;
     if (buf[0] === 0xff && buf[1] === 0xfe) text = buf.slice(2).toString('utf16le');
@@ -684,13 +764,74 @@ ipcMain.handle('dialog:place', async (_e, opts = {}) => {
     }
     return { kind: 'text', name, text, link };
   }
-  if (ext === 'tif' || ext === 'tiff' || ext === 'bmp') {
-    const src = decodeImage({ data: fs.readFileSync(p).toString('base64'), format: ext === 'bmp' ? 'bmp' : 'tiff' });
-    return src ? { kind: 'image', name, dataURL: src, link } : null;
+  if (ext === 'doc' || ext === 'dot') {
+    // Word 97-2003: the text (formatting is not kept); Nudi/Baraha text can be converted in the Place dialog
+    const WordExtractor = require('word-extractor');
+    const d = await new WordExtractor().extract(p);
+    const text = [d.getBody(), d.getFootnotes() ? '\n' + d.getFootnotes() : ''].join('').replace(/\r\n?/g, '\n');
+    return { kind: 'text', name, text, link, fromDoc: true };
   }
-  const mime = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml' }[ext];
+  if (ext === 'odt') return { kind: 'docx', name, html: await odtToHtml(p), link };
+  if (ext === 'tif' || ext === 'tiff') {
+    const src = decodeImage({ data: fs.readFileSync(p).toString('base64'), format: 'tiff' });
+    if (!src) throw new Error('This TIFF picture uses a kind of compression or colour that cannot be read. Save it again as PNG or JPEG (or as an uncompressed / LZW TIFF).');
+    return { kind: 'image', name, dataURL: src, link };
+  }
+  const mime = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', bmp: 'image/bmp' }[ext];
+  if (!mime) throw new Error('BV Mudrana cannot place .' + ext + ' files. It places text (TXT, Word DOCX and DOC, RTF, ODT, HTML, Markdown) and pictures (PNG, JPEG, TIFF, GIF, BMP, WebP, SVG).');
   return { kind: 'image', name, dataURL: `data:${mime};base64,${fs.readFileSync(p).toString('base64')}`, link };
-});
+}
+// Markdown: headings, paragraphs, **bold**, *italic*, lists and quotes
+function mdToHtml(md) {
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const inl = (s) => esc(s).replace(/\*\*([^*]+)\*\*|__([^_]+)__/g, (_, a, b) => `<b>${a || b}</b>`).replace(/\*([^*]+)\*|_([^_]+)_/g, (_, a, b) => `<i>${a || b}</i>`).replace(/`([^`]+)`/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+  const out = [];
+  let para = [];
+  const flush = () => { if (para.length) { out.push(`<p>${inl(para.join(' '))}</p>`); para = []; } };
+  for (const raw of md.replace(/\r\n?/g, '\n').split('\n')) {
+    const l = raw.trimEnd();
+    let m;
+    if (!l.trim()) { flush(); continue; }
+    if ((m = /^(#{1,6})\s+(.*)$/.exec(l))) { flush(); out.push(`<h${m[1].length}>${inl(m[2].replace(/\s+#+$/, ''))}</h${m[1].length}>`); continue; }
+    if ((m = /^\s*[-*+]\s+(.*)$/.exec(l))) { flush(); out.push(`<p>• ${inl(m[1])}</p>`); continue; }
+    if ((m = /^\s*(\d+)[.)]\s+(.*)$/.exec(l))) { flush(); out.push(`<p>${m[1]}. ${inl(m[2])}</p>`); continue; }
+    if ((m = /^>\s?(.*)$/.exec(l))) { flush(); out.push(`<p><i>${inl(m[1])}</i></p>`); continue; }
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(l.trim())) { flush(); continue; }
+    para.push(l.trim());
+  }
+  flush();
+  return out.join('');
+}
+// LibreOffice / OpenOffice text documents: headings, paragraphs, bold and italic, as simple HTML
+async function odtToHtml(p) {
+  const JSZip = require('jszip');
+  const zip = await JSZip.loadAsync(fs.readFileSync(p));
+  const xml = await zip.file('content.xml').async('string');
+  const styles = {};
+  for (const m of xml.matchAll(/<style:style style:name="([^"]+)"[^>]*?(?<!\/)>([\s\S]*?)<\/style:style>/g)) styles[m[1]] = { b: /fo:font-weight="bold"/.test(m[2]), i: /fo:font-style="italic"/.test(m[2]), u: /style:text-underline-style="solid"/.test(m[2]) };
+  const ent = (s) => s.replace(/&(?!(amp|lt|gt|quot|apos|#\d+);)/g, '&amp;');
+  const inline = (s) => s
+    .replace(/<text:s(?: text:c="(\d+)")?\/>/g, (_, n) => ' '.repeat(+n || 1))
+    .replace(/<text:tab\/>/g, '\t').replace(/<text:line-break\/>/g, '<br>')
+    .replace(/<text:span text:style-name="([^"]+)"[^>]*>([\s\S]*?)<\/text:span>/g, (_, st, inner) => { const f = styles[st] || {}; let o = inner; if (f.u) o = `<u>${o}</u>`; if (f.i) o = `<i>${o}</i>`; if (f.b) o = `<b>${o}</b>`; return o; })
+    .replace(/<text:note\b[\s\S]*?<\/text:note>/g, '')
+    .replace(/<(?!\/?(b|i|u|br)\b)[^>]+>/g, '');
+  const body = (/<office:text\b[^>]*>([\s\S]*?)<\/office:text>/.exec(xml) || [])[1] || '';
+  let html = '';
+  for (const m of body.matchAll(/<text:(h|p)\b([^>]*)>([\s\S]*?)<\/text:\1>|<text:(h|p)\b[^>]*\/>/g)) {
+    if (m[4]) { html += '<p></p>'; continue; }
+    const lvl = (/text:outline-level="(\d)"/.exec(m[2]) || [])[1];
+    const st = styles[(/text:style-name="([^"]+)"/.exec(m[2]) || [])[1]] || {};
+    let inner = inline(m[3]);
+    if (st.b) inner = `<b>${inner}</b>`;
+    if (st.i) inner = `<i>${inner}</i>`;
+    html += m[1] === 'h' ? `<h${Math.min(6, +lvl || 1)}>${ent(inner)}</h${Math.min(6, +lvl || 1)}>` : `<p>${ent(inner)}</p>`;
+  }
+  return html;
+}
+ipcMain.handle('log:write', (_e, level, msg) => logLine(level === 'ERROR' ? 'ERROR' : 'INFO', 'renderer: ' + msg));
+ipcMain.handle('log:open', () => { fs.mkdirSync(logDir(), { recursive: true }); return shell.openPath(logDir()); });
+ipcMain.handle('log:tail', () => { try { const s = fs.readFileSync(logFile(), 'utf8'); return s.slice(-20000); } catch (_) { return ''; } });
 ipcMain.handle('link:status', async (_e, links) => links.map((l) => {
   try { const s = fs.statSync(l.path); return { exists: true, modified: Math.abs(s.mtimeMs - (l.mtime || 0)) > 1000 }; } catch (_) { return { exists: false }; }
 }));
@@ -929,6 +1070,7 @@ ipcMain.handle('praja:fontsDir', () => {
 ipcMain.handle('dev:write', (_e, p, data) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, data); return true; });
 ipcMain.handle('reveal', (_e, p) => shell.showItemInFolder(p));
 ipcMain.handle('openExternal', (_e, p) => shell.openPath(p));
+ipcMain.handle('openUrl', (_e, u) => (/^https:\/\/(github\.com\/RSNK21\/|brahmavidya\.)/.test(String(u)) ? shell.openExternal(String(u)) : null));
 ipcMain.handle('app:info', () => ({ version: app.getVersion(), platform: process.platform }));
 ipcMain.on('set-dirty', (_e, v) => (dirty = !!v));
 ipcMain.on('set-title', (_e, t) => win && win.setTitle(t));

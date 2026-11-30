@@ -115,8 +115,8 @@
   const sizeRange = (f) => { const s = [...f.sizes.keys()].sort((a, b) => a - b); return s.length ? (s[0] === s[s.length - 1] ? `${s[0]} pt` : `${s[0]} to ${s[s.length - 1]} pt`) : ''; };
   const pageSizeName = (S) => {
     const w = (S.pageW * TW) / BV.UNITS.mm, h = (S.pageH * TW) / BV.UNITS.mm;
-    const hit = BV.PAGE_SIZES.find((p) => (Math.abs(p.w - w) < 2 && Math.abs(p.h - h) < 2) || (Math.abs(p.w - h) < 2 && Math.abs(p.h - w) < 2));
-    return `${Math.round(w * 10) / 10} × ${Math.round(h * 10) / 10} mm${hit ? ` (${hit.name.replace(/\s*\(.*\)$/, '')})` : ''}`;
+    const hit = BV.findPageSize ? BV.findPageSize(w, h) : '';
+    return `${Math.round(w * 10) / 10} × ${Math.round(h * 10) / 10} mm${hit ? ` (${hit})` : ''}`;
   };
 
   App.importPageMaker = async function (data) {
@@ -309,7 +309,7 @@
     if (reflowed && reflowed.pages) notes.push(`${reflowed.stories} ${reflowed.stories === 1 ? 'story was' : 'stories were'} reflowed onto ${reflowed.pages} new ${reflowed.pages === 1 ? 'page' : 'pages'}, so no text is hidden.`);
     if (fitted) notes.push(`${fitted} ${fitted === 1 ? 'story was' : 'stories were'} tightened slightly so the converted text fits its text blocks as before.`);
     if (still) notes.push(still === 1 ? 'One story runs longer than its text blocks (a red ▼ at the bottom of the block). It was probably like that in PageMaker too; if not, lower its size a little. The “overset” button in the status bar takes you there.' : `${still} stories run longer than their text blocks (a red ▼ at the bottom of each block). They were probably like that in PageMaker too; if not, lower their size a little. The “overset” button in the status bar takes you to each one.`);
-    if (missing.length) notes.push(`These fonts are not installed, so a similar font is used: ${missing.join(', ')}.`);
+    if (missing.length) notes.push(`These fonts are not installed, so a similar font is used: ${missing.join(', ')}.${still ? ' A stand-in font is often a little wider than the original, which is the usual reason text runs past its block. Installing the fonts named here (then File > Revert) normally brings the original line breaks back.' : ''}`);
     if (report.wrapped) notes.push(`Text wraps round ${report.wrapped} picture${report.wrapped === 1 ? '' : 's'} (Element > Text Wrap changes it).`);
     if (report.cropped) notes.push(`${report.cropped} cropped picture${report.cropped === 1 ? ' is' : 's are'} shown cropped as in PageMaker.`);
     if (report.imagesMissing) notes.push(`${report.imagesMissing} graphic(s) could not be shown (linked, or in a format that cannot be read); grey boxes mark where they were.`);

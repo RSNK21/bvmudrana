@@ -39,6 +39,7 @@
     return origin + Math.round((v - origin) / step) * step;
   }
   App.snapPoint = (pt, p) => {
+    if (!p) return pt;
     const t = snapTargets(p);
     let x = snapVal(pt.x, t.xs), y = snapVal(pt.y, t.ys);
     if (App.snapRulers) {
@@ -602,6 +603,7 @@
   }
 
   // ------------------------------------------------------------------ placing loaded text / graphics
+  App.placeLoadedAt = (x, y, mods = {}) => App.loaded && finishPlace({ start: { x, y }, mods: { ctrlKey: false, shiftKey: false, ...mods } }, { x, y });
   function finishPlace(d, pt) {
     const r = dragRect(d, pt);
     const p = App.placementAt(d.start.x);

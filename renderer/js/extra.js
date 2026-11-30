@@ -317,16 +317,23 @@
     if (nu !== doc().setup.units) { App.checkpoint(); doc().setup.units = nu; App.changed(); }
   }
 
-  async function pasteMultiple() {
+  async function pasteMultiple(quick) {
     if (!App.clipItems) return UI.status('Copy one or more objects first.');
     const u = doc().setup.units;
+    const last = App.store.get('pasteMultiple', { n: 3, dx: 18, dy: 0 });
+    if (quick) return pasteN(last.n, last.dx, last.dy);
     const r = await UI.dialog({
       title: 'Paste Multiple',
-      html: `<div class="row"><label for="pm-n">Paste how many copies</label><input type="number" id="pm-n" min="1" value="3"></div>
-        <div class="row2"><label>Horizontal offset (${BV.UNIT_LABEL[u]})<input type="number" step="any" id="pm-x" value="${BV.fmt(18, u)}"></label><label>Vertical offset<input type="number" step="any" id="pm-y" value="0"></label></div>`,
+      html: `<div class="row"><label for="pm-n">Paste how many copies</label><input type="number" id="pm-n" min="1" value="${last.n}"></div>
+        <div class="row2"><label>Horizontal offset (${BV.UNIT_LABEL[u]})<input type="number" step="any" id="pm-x" value="${BV.fmt(last.dx, u)}"></label><label>Vertical offset<input type="number" step="any" id="pm-y" value="${BV.fmt(last.dy, u)}"></label></div>
+        <p class="note">Hold Shift when choosing Paste Multiple to repeat these settings without this dialog.</p>`,
     });
     if (!r) return;
     const n = Math.max(1, Math.round(UI.num(r.el, 'pm-n'))), dx = BV.toPt(UI.num(r.el, 'pm-x'), u), dy = BV.toPt(UI.num(r.el, 'pm-y'), u);
+    App.store.set('pasteMultiple', { n, dx, dy });
+    return pasteN(n, dx, dy);
+  }
+  function pasteN(n, dx, dy) {
     const base = JSON.parse(JSON.stringify(App.clipItems));
     for (let k = 1; k <= n; k++) {
       App.clipItems = JSON.parse(JSON.stringify(base));
@@ -513,7 +520,7 @@
       case 'exportText': return exportText();
       case 'preferences': return preferences();
       case 'deselectAll': if (App.sel.kind === 'text') App.leaveText(); App.sel = { kind: 'none' }; return App.render();
-      case 'pasteMultiple': return pasteMultiple();
+      case 'pasteMultiple': return pasteMultiple(arg === 'quick');
       case 'copyMasterGuides': if (App.view.master) return; App.checkpoint(); for (const p of App.placements) { const pg = doc().pages[p.idx]; pg.guides = JSON.parse(JSON.stringify(doc().masterGuides[p.side])); pg.columns = null; pg.gutter = null; } return App.changed();
       case 'clearGuides': App.checkpoint(); for (const p of App.placements) { const g = App.guidesFor(p); g.h = []; g.v = []; } return App.changed();
       case 'toggleLockGuides': App.lockGuides = !App.lockGuides; native.menuState({ lockGuides: App.lockGuides }); return UI.status(App.lockGuides ? 'Ruler guides are locked.' : 'Ruler guides can be moved.');

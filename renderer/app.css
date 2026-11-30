@@ -421,11 +421,11 @@ svg { overflow: visible; }
 .dlg { background: var(--surface-1); box-shadow: var(--shadow-pop); min-width: 400px; max-width: 94vw; max-height: 90vh; display: flex; flex-direction: column; border-radius: var(--r-lg); overflow: hidden; animation: rise .2s var(--ease); }
 .dlg h2 { margin: 0; font-size: 15px; font-weight: 600; padding: 16px 20px 6px; letter-spacing: -.1px; text-wrap: balance; }
 .dlg .dbody { padding: 10px 20px 16px; overflow: auto; display: grid; gap: 12px; }
-.dlg .row { display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: 12px; }
+.dlg .row { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: center; gap: 12px; }
 .dlg .row > label { color: var(--ink-2); }
-.dlg .row2 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.dlg .row2 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .dlg .row2 label, .dlg fieldset label, .dlg .grid3 label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--ink-2); }
-.dlg input[type=text], .dlg input[type=number], .dlg select, .dlg textarea, .dlg input:not([type]) {
+.dlg input[type=text], .dlg input[type=search], .dlg input[type=number], .dlg select, .dlg textarea, .dlg input:not([type]) {
   height: 32px; border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 0 9px; background: var(--field); min-width: 0; color: var(--ink);
   transition: border-color .12s, box-shadow .12s;
 }
